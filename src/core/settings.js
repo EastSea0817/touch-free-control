@@ -36,9 +36,31 @@ export const DEFAULT_SETTINGS = Object.freeze({
   handPauseHoldMs: 1500,
   // High-risk confirmation
   confirmTimeoutMs: 6000,
+  // Rest for the neck ("5-minute neck" finding: every tester's neck was stiff by minute 5)
+  breakNudge: true, // suggest a short rest after a few minutes of head work
+  breakEveryMs: 4 * 60 * 1000, // minutes of actual head movement before the nudge (just under 5)
+  restMs: 20 * 1000, // how long a rest must last to count as a full rest
+  // Low-movement mode: small head turns reach the whole screen
+  lowMovement: false,
   // Audio
   sound: true,
 });
+
+// Low-movement mode, in one place so it is easy to explain and test.
+// gain: the head range needed for the whole screen shrinks by this factor.
+// Higher gain also magnifies jitter, so smoothing gets a floor and the
+// dwell circle grows a little.
+export const LOW_MOVEMENT = Object.freeze({ gain: 1.8, minSmoothing: 0.7, dwellRadiusScale: 1.5 });
+
+/** The movement numbers the engine really uses, after low-movement mode. */
+export function motionSettings(s) {
+  if (!s.lowMovement) return { cursorSpeed: s.cursorSpeed, smoothing: s.smoothing, dwellRadiusPx: s.dwellRadiusPx };
+  return {
+    cursorSpeed: s.cursorSpeed * LOW_MOVEMENT.gain,
+    smoothing: Math.max(s.smoothing, LOW_MOVEMENT.minSmoothing),
+    dwellRadiusPx: Math.round(s.dwellRadiusPx * LOW_MOVEMENT.dwellRadiusScale),
+  };
+}
 
 export function mergeSettings(saved) {
   const out = { ...DEFAULT_SETTINGS };
@@ -60,6 +82,10 @@ export const SETTING_SPECS = Object.freeze([
   { key: 'faceClickOn', label: 'Mouth/eyebrow click threshold (higher = harder to click)', type: 'number', min: 0.3, max: 0.85, step: 0.05, digits: 2 },
   { key: 'dwellEnabled', label: 'Hold-still (dwell) click', type: 'bool' },
   { key: 'dwellMs', label: 'Dwell time', type: 'number', min: 600, max: 3000, step: 200, unit: 's', scale: 1000, digits: 1 },
+  { key: 'lowMovement', label: 'Low-movement mode (small head turns move the cursor further)', type: 'bool' },
+  { key: 'breakNudge', label: 'Remind me to rest my neck', type: 'bool' },
+  { key: 'breakEveryMs', label: 'Rest reminder after this much head work', type: 'number', min: 60000, max: 600000, step: 60000, unit: 'min', scale: 60000, digits: 0 },
+  { key: 'restMs', label: 'Length of a neck rest', type: 'number', min: 10000, max: 60000, step: 5000, unit: 's', scale: 1000, digits: 0 },
   { key: 'cursorSpeed', label: 'Cursor speed (lower = less sensitive)', type: 'number', min: 0.4, max: 1.6, step: 0.1, digits: 1 },
   { key: 'smoothing', label: 'Cursor smoothing (higher = steadier, slower)', type: 'number', min: 0, max: 1, step: 0.1, digits: 1 },
   { key: 'eyesPauseHoldMs', label: 'Close both eyes to pause for', type: 'number', min: 1000, max: 4000, step: 500, unit: 's', scale: 1000, digits: 1 },

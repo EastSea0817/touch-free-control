@@ -262,3 +262,32 @@ h2 { font-size: 1.35rem; margin: 0 0 8px; }
 #screen-form .choice-row { gap: 24px; margin: 8px 0; }
 #screen-form .btn-choice { min-height: 72px; justify-content: center; }
 #screen-form .form-actions { margin-top: 12px; }
+
+/* Neck rest + sample task (Challenge 2: rest built into the try-out) */
+.menu-star { border-color: var(--accent); border-width: 3px; }
+#ind-neck .fill { background: var(--ok); transition: width 0.4s; }
+#ind-neck.tired .fill { background: var(--warn); }
+#ind-neck.tired { border-color: var(--warn); }
+.break-nudge {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 52;
+  width: min(620px, calc(100% - 32px)); background: var(--surface); border: 3px solid var(--ok);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 20px; display: grid; gap: 10px;
+}
+.break-nudge p { margin: 0; font-size: 1.1rem; }
+.break-nudge .row { gap: 48px; }
+.task-steps { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 12px; }
+.task-steps li { padding: 4px 12px; border-radius: 999px; border: 2px solid var(--border); color: var(--muted); font-weight: 600; font-size: 0.95rem; }
+.task-steps li.now { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.task-steps li.past { border-color: var(--ok); color: var(--ok); }
+.email { max-width: 60ch; }
+.email-from { color: var(--muted); margin: 0 0 6px; }
+.email p:last-child { margin: 0; font-size: 1.15rem; }
+.rest-card { max-width: 62ch; }
+.rest-bar { height: 18px; border-radius: 9px; background: var(--border); overflow: hidden; margin: 12px 0 8px; }
+.rest-bar .fill { display: block; height: 100%; width: 0; background: var(--paused); transition: width 0.25s linear; }
+.rest-bar.full .fill { background: var(--ok); }
+.rest-status { font-weight: 600; margin: 0; }
+.task-targets { display: grid; grid-template-columns: repeat(3, minmax(120px, 1fr)); gap: 72px 96px; margin-top: 28px; max-width: 900px; }
+.task-targets .target { min-height: 120px; }
+#screen-task .row { gap: 48px; margin-top: 12px; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }

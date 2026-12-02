@@ -12,6 +12,7 @@ import { createPointSmoother } from '../input/smoothing.js';
 import { createDwell } from '../input/dwell.js';
 import { createTrigger, createHoldDetector, blendshapeValue, eyesClosedValue, winkValues } from '../input/faceClick.js';
 import { createInputController, STATE } from './inputController.js';
+import { motionSettings } from './settings.js';
 
 const AUTO_CENTER_FRAMES = 15;
 
@@ -21,8 +22,9 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
   let autoRange = null; // from the first second of tracking
   const centerSamples = [];
 
-  const smoother = createPointSmoother(cfg.smoothing);
-  const dwell = createDwell({ dwellMs: cfg.dwellMs, radiusPx: cfg.dwellRadiusPx });
+  let motion = motionSettings(cfg); // low-movement mode applied
+  const smoother = createPointSmoother(motion.smoothing);
+  const dwell = createDwell({ dwellMs: cfg.dwellMs, radiusPx: motion.dwellRadiusPx });
   const faceTrigger = createTrigger(faceTriggerOpts(cfg));
   const winkLeft = createTrigger(winkTriggerOpts(cfg));
   const winkRight = createTrigger(winkTriggerOpts(cfg));
@@ -69,8 +71,9 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
     },
     configure(next) {
       cfg = { ...cfg, ...next };
-      smoother.setStrength(cfg.smoothing);
-      dwell.configure({ dwellMs: cfg.dwellMs, radiusPx: cfg.dwellRadiusPx });
+      motion = motionSettings(cfg);
+      smoother.setStrength(motion.smoothing);
+      dwell.configure({ dwellMs: cfg.dwellMs, radiusPx: motion.dwellRadiusPx });
       faceTrigger.configure(faceTriggerOpts(cfg));
       winkLeft.configure(winkTriggerOpts(cfg));
       winkRight.configure(winkTriggerOpts(cfg));
@@ -105,7 +108,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
           if (centerSamples.length >= AUTO_CENTER_FRAMES) autoRange = rangeAroundCenter(averagePose(centerSamples));
         }
         if (moveCursor) {
-          const target = poseToScreen(face.pose, scaleRange(currentRange(), cfg.cursorSpeed), screen);
+          const target = poseToScreen(face.pose, scaleRange(currentRange(), motion.cursorSpeed), screen);
           cursor = smoother.filter(target, t);
         }
       }

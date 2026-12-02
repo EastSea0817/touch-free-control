@@ -212,3 +212,32 @@ and checked contrast.
 **Not checked (needs my Windows laptop):**
 - [ ] Lexend on Windows at 125 % / 150 % scaling
 - [ ] Make the window narrow and check the icon rail with the head pointer
+
+## 2026-12-02 · Neck rest + low-movement mode + 3-minute sample task (browser try-out)
+
+**Why:** Interim appraisal, Challenge 2: "build a break nudge + low-movement mode into the browser try-out link so anyone
+can finish one short sample task with a rest in the middle." My "5-minute neck" finding (all 3 test sessions: stiff neck
+by minute 5; root cause: we treated head movement as free) turned into a design goal: design for Sora's neck.
+
+**Tool:** Claude (Claude Code). I set the goal and the rules (the nudge only suggests, the user can always skip, rest =
+the existing eyes-closed pause). Claude drafted the code and tests.
+
+**What changed:**
+- `src/core/restCoach.js` (new, pure logic): a "neck clock" that counts only time when the head really moves
+  (compared every 250 ms, deadband 0.01 so jitter does not count), nudges once after 4 min, asks again only after
+  2 more minutes if "Later", and treats any pause as rest (20 s = full reset, shorter = partial).
+- `src/core/sampleTask.js` (new, pure logic): email → rest → 3 targets → "How does your neck feel?" + a one-line summary.
+- `src/core/settings.js`: `lowMovement`, `breakNudge`, `breakEveryMs`, `restMs` + `motionSettings()` (low-movement =
+  1.8× gain, smoothing at least 0.7, dwell circle 1.5×). `src/core/inputEngine.js` uses `motionSettings()`.
+- `src/ui/screens/task.js`, `index.html`, `src/main.js`, `src/styles.css`: Neck meter, rest nudge, rest countdown in
+  the Paused banner, task screen, low-movement toggle on Home. `?task=1` opens the task directly.
+- The web try-out now starts with **mouth-open click** for new visitors (the main Nohands click). People who already
+  chose a click style keep it. The desktop default is unchanged.
+
+**Checked by AI:** `npm test` → 142 passed (20 new: `restCoach`, `sampleTask`, `lowMovement`). Headless Chromium in dev
+mode (mouse as the head): finished the whole task, saw the rest countdown and the nudge, no console errors.
+
+**Not checked (needs a real webcam and a person):**
+- [ ] Is 4 minutes the right nudge time with a real head? (neck clock with 3–5 classmates)
+- [ ] Is 0.01 the right movement deadband for a real webcam (does slow pointing count)?
+- [ ] Does low-movement mode feel too jumpy at 1.8×?
