@@ -84,13 +84,23 @@ tested (`npm test`, also on GitHub for every pull request), run by me by hand, a
 - **Pause** by closing both eyes for 2 seconds. Nothing is clicked while paused.
 - **Hand gestures** (optional, off by default): make a fist to click, hold an open palm for 1.5 s to pause.
 - **Risky buttons** (marked `data-risk="high"`) ask "Confirm?" and need a second, *different* signal. A timeout cancels.
+- **Neck rest built in** ("5-minute neck": in all 3 test sessions the neck was stiff by minute 5):
+  - A **Neck** meter in the top bar counts minutes of real head movement (a still head while reading does not count).
+  - After 4 minutes of head work a **rest nudge** appears. It only suggests: "Rest now" or "Later". It never pauses by itself.
+  - **Rest = pause.** Close both eyes for 2 s; a 20-second rest resets the neck clock (a shorter rest resets part of it).
+  - **Low-movement mode** (Home, Settings or the task): small head turns move the cursor 1.8× further, with steadier smoothing.
+  - All of this is adjustable in Settings (reminder on/off, minutes, rest length). Logic: `src/core/restCoach.js`.
+- **★ 3-minute sample task** (Home, or open the link with `?task=1`): reply to a short email (Send needs a second signal),
+  take a 20-second neck rest (or skip it, your choice), hit 3 targets, then say how your neck feels.
+  The summary line (time, rest, misses, low-movement on/off) can be read out to me. Logic: `src/core/sampleTask.js`.
 
 The browser cannot move the real mouse, so the web app moves a virtual cursor inside its own pages.
 The only network requests load the MediaPipe model and wasm files.
 
 ### Screens (browser demo)
 
-Start-up guide (privacy, camera check, click style, calibration) → Home → three practice tasks
+Start-up guide (privacy, camera check, click style, calibration) → Home → ★ 3-minute sample task with a neck rest,
+low-movement mode, three practice tasks
 (targets, mock news, mock form with a high-risk Delete button) and Settings. Every screen works with
 the virtual cursor alone; long pages get big Up/Down scroll buttons. Demo steps: `docs/demo-script.md`.
 

@@ -21,9 +21,12 @@ import { createSettingsScreen } from './ui/screens/settings.js';
 import { createRouter } from './ui/router.js';
 import { createReplayPlayer, createRecorder, parseRecording } from './dev/replay.js';
 import { createDebugLog, buildDebugReport } from './core/debugLog.js';
+import { createRestCoach } from './core/restCoach.js';
+import { createTaskScreen } from './ui/screens/task.js';
 
 const $ = (sel) => document.querySelector(sel);
-const DEV = new URLSearchParams(location.search).get('dev') === '1';
+const PARAMS = new URLSearchParams(location.search);
+const DEV = PARAMS.get('dev') === '1';
 const VERSION = typeof __APP_VERSION__ === 'undefined' ? 'dev' : __APP_VERSION__;
 const NO_FACE_MS = 2500;
 const SOURCE_NAMES = { face: 'a facial gesture', wink: 'a left wink', dwell: 'dwell (holding still)', hand: 'a fist', keyboard: 'the keyboard', mouse: 'the mouse' };
@@ -31,6 +34,9 @@ const SOURCE_NAMES = { face: 'a facial gesture', wink: 'a left wink', dwell: 'dw
 // ---------- state ----------
 const profile = loadProfile();
 let settings = profile.settings;
+// The web try-out starts with mouth-open click (the main click in Nohands).
+// Someone who already chose a click style in the start-up guide keeps theirs.
+if (!profile.onboarded) settings = { ...settings, faceClickGesture: 'jawOpen' };
 let started = false;
 let tracker = null;
 let handTracker = null;
@@ -58,6 +64,11 @@ const cursor = createCursorOverlay($('#cursor'));
 const indicator = createDetectionIndicator($('#indicators'));
 // Short text events for "Copy debug info" (no images or face numbers).
 const debugLog = createDebugLog();
+// Neck clock: counts head work and suggests a rest (see src/core/restCoach.js).
+const coach = createRestCoach(coachOpts(settings));
+function coachOpts(s) {
+  return { breakEveryMs: s.breakEveryMs, restMs: s.restMs, enabled: s.breakNudge };
+}
 
 // ---------- hit testing (which element is under the virtual cursor) ----------
 const keyOf = new WeakMap();
@@ -209,7 +220,8 @@ function renderState(state) {
   $('#paused-banner').innerHTML =
     '<strong>Paused.</strong> Nothing will be clicked. ' +
     (settings.eyesPauseEnabled || !settings.handEnabled ? 'Close both eyes for 2 seconds to resume.' : 'Hold an open palm for 1.5 seconds to resume.') +
-    (DEV ? ' (Dev: press P.)' : '');
+    (DEV ? ' (Dev: press P.)' : '') +
+    ' <span id="rest-progress"></span>';
 }
 
 // Real mouse/keyboard clicks also go through the controller, so PAUSED and
@@ -339,6 +351,7 @@ function loop(now) {
 
 function render(out, frame) {
   cursor.move(out.cursor);
+  renderRest(out, frame);
   // the ring fills for dwell, and also while a wink is being held
   cursor.setDwell(settings.faceClickGesture === 'wink' ? Math.max(out.progress.dwell, out.progress.face) : out.progress.dwell);
   setHover(out.hit?.clickable ? byKey.get(out.hit.key)?.deref() : null);
@@ -356,6 +369,59 @@ function render(out, frame) {
   if (frame?.face && frameNo % 6 === 0) renderBlendshapes(frame.face.blendshapes);
   if (DEV && frame?.face?.landmarks) drawLandmarks(frame.face.landmarks);
   if (router.current === 'onboarding') screens.onboarding.update(frame);
+}
+
+// ---------- neck rest ----------
+let nudgeShown = false;
+function showNudge(on) {
+  if (on === nudgeShown) return;
+  nudgeShown = on;
+  $('#break-nudge').classList.toggle('hidden', !on);
+}
+
+function renderRest(out, frame) {
+  const t = frame?.t ?? performance.now();
+  const paused = out.state === STATE.PAUSED;
+  let pose = frame?.face?.pose ?? null;
+  if (!pose && DEV && !replay) {
+    // dev mode: the real mouse stands in for the head, so the neck clock can be tried without a camera
+    pose = { yaw: (out.cursor.x / innerWidth) * 0.36, pitch: -(out.cursor.y / innerHeight) * 0.24 };
+  }
+  const r = coach.update({ t, pose: calibration ? null : pose, paused });
+
+  const neck = $('#ind-neck');
+  neck.querySelector('.fill').style.width = `${Math.round(Math.min(1, r.load) * 100)}%`;
+  neck.classList.toggle('tired', r.load >= 1);
+  neck.title = `Neck clock: ${(r.workMs / 60000).toFixed(1)} of ${Math.round(settings.breakEveryMs / 60000)} min of head work since your last rest`;
+
+  const inTaskRest = router.current === 'task' && screens.task.step === 'rest';
+  if (r.nudge && !calibration && !inTaskRest) {
+    debugLog.add('restNudge', `${(r.workMs / 60000).toFixed(1)} min`);
+    $('#nudge-text').textContent =
+      `Your head has worked for about ${Math.max(1, Math.round(r.workMs / 60000))} min. ` +
+      `Close both eyes for 2 s to pause and rest for ${Math.round(settings.restMs / 1000)} s.`;
+    feedback.beep('confirm');
+    showNudge(true);
+  }
+  if (paused) showNudge(false);
+
+  const restEl = $('#rest-progress');
+  if (restEl) {
+    const left = Math.ceil(((1 - r.restProgress) * settings.restMs) / 1000);
+    restEl.textContent = r.restProgress >= 1 ? 'Neck rest done ✓' : `Neck rest: ${left} s left.`;
+  }
+  if (r.rested) {
+    debugLog.add('restDone', `${Math.round(settings.restMs / 1000)} s`);
+    if (!inTaskRest) feedback.beep('resume');
+  }
+  if (router.current === 'task') screens.task.update({ paused, restProgress: r.restProgress, rested: r.rested, restMs: settings.restMs });
+}
+
+function renderLowMove() {
+  const on = settings.lowMovement;
+  document.querySelectorAll('.lowmove-state').forEach((el) => (el.textContent = on ? 'On' : 'Off'));
+  document.querySelectorAll('#home-lowmove, #task-lowmove').forEach((el) => el.setAttribute('aria-pressed', String(on)));
+  screens.task?.renderLowMove();
 }
 
 function renderBlendshapes(bs) {
@@ -501,6 +567,8 @@ const app = {
     settings = { ...settings, ...patch };
     engine.configure(settings);
     feedback.setMuted(!settings.sound);
+    coach.configure(coachOpts(settings));
+    renderLowMove();
     updateHints();
     renderState(engine.controller.state);
     persist();
@@ -523,7 +591,7 @@ const app = {
   finishOnboarding() {
     onboarded = true;
     persist();
-    router.go('home');
+    router.go(PARAMS.get('task') === '1' ? 'task' : 'home');
   },
   resetProfile() {
     clearProfile();
@@ -535,6 +603,13 @@ const app = {
   },
   toast(text) {
     feedback.toast(text, { ms: 3000 });
+  },
+  log(type, detail = '') {
+    debugLog.add(type, detail);
+  },
+  setLowMovement(on) {
+    app.updateSettings({ lowMovement: on });
+    feedback.toast(on ? 'Low-movement mode on: small head turns move the cursor further.' : 'Low-movement mode off.', { ms: 3000 });
   },
   debugReport() {
     return buildDebugReport({
@@ -548,6 +623,8 @@ const app = {
         faceSeen: noFaceShown ? 'no' : 'yes',
         calibrated: savedRange ? 'yes' : 'no',
         onboarded: onboarded ? 'yes' : 'no',
+        neckClock: `${(coach.workMs / 60000).toFixed(1)} min`,
+        rests: `${coach.stats.rests} (${coach.stats.fullRests} full), nudges ${coach.stats.nudges}`,
         screen: router.current,
       },
       env: { userAgent: navigator.userAgent, screen: `${innerWidth}x${innerHeight} @${devicePixelRatio}x` },
@@ -562,6 +639,7 @@ const router = createRouter((name) => {
   if (name === 'news') screens.news.reset();
   if (name === 'form') screens.form.reset();
   if (name === 'settings') screens.settings.render();
+  if (name === 'task') screens.task.start();
 });
 
 function setupScreens() {
@@ -570,6 +648,15 @@ function setupScreens() {
   screens.news = createNewsScreen({ root: $('#screen-news'), feedback });
   screens.form = createFormScreen({ root: $('#screen-form'), feedback });
   screens.settings = createSettingsScreen({ root: $('#screen-settings'), app });
+  screens.task = createTaskScreen({ root: $('#screen-task'), app, feedback });
+  $('#home-lowmove').addEventListener('click', () => app.setLowMovement(!settings.lowMovement));
+  $('#nudge-later').addEventListener('click', () => {
+    coach.snooze();
+    showNudge(false);
+    debugLog.add('restLater');
+    feedback.toast('OK. I will ask again in a couple of minutes.');
+  });
+  renderLowMove();
   document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => router.go(b.dataset.go)));
   $('#btn-home').addEventListener('click', () => router.go('home'));
   $('#btn-settings').addEventListener('click', () => router.go('settings'));
@@ -636,7 +723,8 @@ addEventListener('unhandledrejection', (e) => {
 async function main() {
   setupScreens();
   updateHints();
-  router.go(onboarded ? 'home' : 'onboarding');
+  // ?task=1 opens the sample task directly (the link for classmates)
+  router.go(onboarded ? (PARAMS.get('task') === '1' ? 'task' : 'home') : 'onboarding');
   renderState(engine.controller.state);
   addEventListener('pointerdown', () => feedback.unlockAudio(), { once: true });
   addEventListener('keydown', () => feedback.unlockAudio(), { once: true });

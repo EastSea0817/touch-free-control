@@ -18,6 +18,7 @@
         <span class="ind" id="ind-face"><span class="ind-name">Face</span></span>
         <span class="ind" id="ind-click"><span class="ind-name">Click</span><span class="meter"><span class="fill"></span><span class="mark"></span></span></span>
         <span class="ind" id="ind-eyes"><span class="ind-name">Eyes closed</span><span class="meter"><span class="fill"></span></span></span>
+        <span class="ind" id="ind-neck" title="Neck clock: minutes of head work since your last rest"><span class="ind-name">Neck</span><span class="meter"><span class="fill"></span></span></span>
         <span class="ind hidden" id="ind-hand"><span class="ind-name">Hand</span></span>
       </div>
       <div class="actions">
@@ -81,12 +82,76 @@
         <h1 id="home-title">Practice</h1>
         <p class="hint how-to-press"></p>
         <div class="menu">
+          <button class="btn menu-item menu-star" data-go="task"><strong>★ Try it: 3-minute task</strong><span>Reply to an email, rest your neck, hit 3 targets</span></button>
+          <button class="btn menu-item" id="home-lowmove" aria-pressed="false"><strong>Low-movement mode: <span class="lowmove-state">Off</span></strong><span>Small head turns move the cursor further</span></button>
           <button class="btn menu-item" data-go="practice"><strong>1. Hit the targets</strong><span>Warm up with big buttons</span></button>
           <button class="btn menu-item" data-go="news"><strong>2. Read the news</strong><span>Find and open one article</span></button>
           <button class="btn menu-item" data-go="form"><strong>3. Fill in a form</strong><span>Choose options and save, carefully</span></button>
           <button class="btn menu-item" data-go="settings"><strong>Settings</strong><span>Click style, timing, smoothing</span></button>
           <button class="btn menu-item" id="home-calibrate"><strong>Calibrate</strong><span>Fit the cursor to my head range</span></button>
           <button class="btn menu-item" data-go="onboarding"><strong>Start-up guide</strong><span>Privacy, camera check, click style</span></button>
+        </div>
+      </section>
+
+      <!-- Sample task with a neck rest in the middle (Challenge 2) -->
+      <section class="screen hidden" id="screen-task" aria-labelledby="task-title">
+        <ol class="task-steps" aria-label="Steps">
+          <li data-s="email">1 Email</li>
+          <li data-s="rest">2 Rest</li>
+          <li data-s="targets">3 Targets</li>
+          <li data-s="done">Done</li>
+        </ol>
+
+        <div class="task-step" data-step="email">
+          <h1 id="task-title">Reply to Mina</h1>
+          <div class="card email">
+            <p class="email-from"><strong>Mina</strong> · Translation review</p>
+            <p>Hi! Can we review the Spanish chapter together today at 3 pm?</p>
+          </div>
+          <h2>Choose a reply</h2>
+          <div class="choice-row" role="group" aria-label="Reply" id="task-replies"></div>
+          <div class="row">
+            <button class="btn btn-big btn-primary" id="task-send" data-risk="high">Send reply</button>
+          </div>
+          <p class="hint">Send asks you to confirm with a second, different signal, so a stray click can never send an email.</p>
+        </div>
+
+        <div class="task-step hidden" data-step="rest">
+          <h1>Rest your neck <span class="rest-secs"></span></h1>
+          <div class="card rest-card">
+            <ol class="big-list">
+              <li><strong>Close both eyes for 2 seconds.</strong> The app pauses, so nothing can be clicked.</li>
+              <li>Relax. Let your head hang loose and breathe out slowly.</li>
+              <li>When the bar is full, <strong>close both eyes for 2 seconds again</strong> to continue.</li>
+            </ol>
+            <div class="rest-bar" aria-hidden="true"><span class="fill" id="task-rest-fill"></span></div>
+            <p class="rest-status" id="task-rest-status" aria-live="polite">Waiting for you to pause.</p>
+          </div>
+          <div class="row">
+            <button class="btn btn-big btn-primary" id="task-rest-now" data-role="pause">Pause and rest now</button>
+            <button class="btn btn-big" id="task-skip-rest">Skip the rest</button>
+          </div>
+        </div>
+
+        <div class="task-step hidden" data-step="targets">
+          <h1>Hit 3 targets <span class="hint" id="task-hits">0 / 3</span></h1>
+          <p class="hint">Neck tired already? Try low-movement mode: small head turns move the cursor further.</p>
+          <div class="row">
+            <button class="btn btn-wide" id="task-lowmove" aria-pressed="false">Low-movement mode:&nbsp;<span class="lowmove-state">Off</span></button>
+          </div>
+          <div class="task-targets" id="task-targets"></div>
+        </div>
+
+        <div class="task-step hidden" data-step="done">
+          <h1>Done! 🎉</h1>
+          <p class="lead" id="task-summary"></p>
+          <h2>How does your neck feel?</h2>
+          <div class="choice-row" role="group" aria-label="How does your neck feel" id="task-feel"></div>
+          <p class="hint" id="task-thanks"></p>
+          <div class="row">
+            <button class="btn btn-big" id="task-again">Do it again</button>
+            <button class="btn btn-big" data-go="home">Home</button>
+          </div>
         </div>
       </section>
 
@@ -207,6 +272,14 @@
 
     <div id="paused-banner" class="paused-banner hidden" aria-live="assertive">
       <strong>Paused.</strong> Nothing will be clicked. Close both eyes for 2 seconds to resume.
+    </div>
+
+    <div id="break-nudge" class="break-nudge hidden" role="status" aria-live="polite">
+      <p><strong>Time for a neck rest?</strong> <span id="nudge-text"></span></p>
+      <div class="row">
+        <button class="btn btn-primary" id="nudge-rest" data-role="pause">Rest now</button>
+        <button class="btn" id="nudge-later">Later</button>
+      </div>
     </div>
 
     <div id="noface" class="noface hidden" aria-live="polite">
