@@ -16,6 +16,7 @@
       <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M12 2.5 15 6h-2v4.9h-2V6H9zM12 21.5 9 18h2v-4.9h2V18h2zM2.5 12 6 9v2h4.9v2H6v2zM21.5 12 18 15v-2h-4.9v-2H18V9z" /></symbol>
       <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" /><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2.9-1.2 1.8v.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><circle cx="12" cy="17" r="1.2" /></symbol>
       <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><rect x="5.5" y="11" width="3" height="7" rx="1" /><rect x="10.5" y="6" width="3" height="12" rx="1" /><rect x="15.5" y="9" width="3" height="9" rx="1" /></symbol>
+      <symbol id="i-rest" viewBox="0 0 24 24"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.4A7 7 0 0 1 15.5 3.5z" /></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></symbol>
       <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /></symbol>
       <symbol id="i-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></symbol>
@@ -49,6 +50,7 @@
           <button data-page="click"><svg><use href="#i-click" /></svg><span>Click gestures</span><i class="step-mark" data-for="click"></i></button>
           <div class="nav-label">Settings</div>
           <button data-page="cursor"><svg><use href="#i-cursor" /></svg><span>Cursor &amp; timing</span></button>
+          <button data-page="rest"><svg><use href="#i-rest" /></svg><span>Neck rest</span></button>
           <button data-page="insights"><svg><use href="#i-chart" /></svg><span>My insights</span></button>
           <button data-page="help"><svg><use href="#i-help" /></svg><span>Shortcuts &amp; help</span></button>
         </nav>
@@ -63,6 +65,7 @@
       <main class="main">
         <header class="topbar" id="status-card">
           <div class="status-chip"><span class="status-dot"></span><span id="state">Starting…</span></div>
+          <div class="neck-chip" id="neck-chip" title="Neck clock: minutes of real head movement since your last rest"><span class="neck-text">Neck 0.0 / 4 min</span><span class="neck-meter"><span class="fill"></span></span></div>
           <button class="btn tonal" id="btn-pause">Pause</button>
           <div class="switch-row">
             <span id="switch-label">Mouse control</span>
@@ -117,6 +120,10 @@
               <span class="tile-icon"><svg><use href="#i-click" /></svg></span>
               <span class="tile-body"><b>Click gestures</b><small>Choose a gesture and its sensitivity</small></span>
               <i class="step-mark" data-for="click"></i>
+            </button>
+            <button class="tile" data-go="rest">
+              <span class="tile-icon"><svg><use href="#i-rest" /></svg></span>
+              <span class="tile-body"><b>Neck rest</b><small>Rest reminder and low-movement mode</small></span>
             </button>
             <button class="tile" data-go="cursor">
               <span class="tile-icon"><svg><use href="#i-cursor" /></svg></span>
@@ -202,6 +209,20 @@
           </div>
         </section>
 
+        <!-- Neck rest (interim appraisal Challenge 2: design for Sora's neck) -->
+        <section class="page" data-page="rest">
+          <header class="page-head">
+            <h2>Neck rest</h2>
+            <p>In my tests every neck was stiff by minute 5. Nohands counts only the minutes your head really moves and suggests a short rest. You keep the deciding: it never pauses by itself.</p>
+          </header>
+          <div class="panel" id="rest-settings"></div>
+          <div class="panel rest-how">
+            <div class="kv"><span>Rest</span><span>Close both eyes for 2 s. Nothing is clicked and the cursor stays still. After 20 s the neck clock starts again from zero.</span></div>
+            <div class="kv"><span>Continue</span><span>Close both eyes for 2 s again.</span></div>
+            <div class="kv"><span>Where the reminder shows</span><span>A small card at the bottom of the screen, on top of every program. It does not take the keyboard, so typing is never interrupted.</span></div>
+          </div>
+        </section>
+
         <!-- Insights (DA200 Lesson 23: four types of analytics, on this computer only) -->
         <section class="page" data-page="insights">
           <header class="page-head">
@@ -250,6 +271,7 @@
           <div class="panel">
             <div class="kv"><span>Pause or resume</span><span>Close both eyes for 2 s &nbsp;·&nbsp; <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>P</kbd></span></div>
             <div class="kv"><span>Re-center the cursor</span><span>Re-center button on the Cursor page &nbsp;·&nbsp; <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>C</kbd></span></div>
+            <div class="kv"><span>Neck rest</span><span>After about 4 min of head movement a card suggests a 20 s rest: close both eyes for 2 s. Change it on the Neck rest page.</span></div>
             <div class="kv"><span>Click lock</span><span>While you hold a click gesture the cursor stays still, so the click lands where you aimed.</span></div>
             <div class="kv"><span>Privacy</span><span>Camera frames are processed on this computer only and never stored or sent. Usage numbers are kept only if you turn them on in My insights.</span></div>
             <div class="kv"><span>Mark a wrong click</span><span>My insights page &nbsp;·&nbsp; <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>W</kbd></span></div>

@@ -6,6 +6,7 @@ const { app, BrowserWindow, ipcMain, screen, globalShortcut, session, protocol, 
 const mouse = require('./mouse.cjs');
 
 let win = null;
+let overlay = null; // small always-on-top "neck rest" card (overlay.html)
 const DIST = path.join(__dirname, '..', 'dist');
 
 // The built pages are served as app://local/... (a secure origin), so the
@@ -39,6 +40,52 @@ function createWindow() {
   });
   if (process.env.VITE_DEV_SERVER_URL) win.loadURL(`${process.env.VITE_DEV_SERVER_URL}/desktop.html`);
   else win.loadURL('app://local/desktop.html');
+  // closing the main window quits the app, so the rest card must go too
+  win.on('closed', () => {
+    win = null;
+    overlay?.destroy();
+  });
+}
+
+// The neck rest card: shown over every program, never takes the keyboard
+// focus (so typing in the user's app is not interrupted), and clickable with
+// the head mouse like any other button.
+const OVERLAY_SIZE = { width: 440, height: 176 };
+function createOverlay() {
+  overlay = new BrowserWindow({
+    ...OVERLAY_SIZE,
+    show: false,
+    frame: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    focusable: false,
+    alwaysOnTop: true,
+    transparent: true,
+    title: 'Nohands neck rest',
+    webPreferences: {
+      preload: path.join(__dirname, 'overlay-preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  overlay.setAlwaysOnTop(true, 'screen-saver');
+  overlay.loadFile(path.join(__dirname, 'overlay.html'));
+  overlay.on('closed', () => (overlay = null));
+}
+
+function placeOverlay() {
+  // bottom centre of the main screen, above the taskbar
+  const wa = screen.getPrimaryDisplay().workArea;
+  overlay.setBounds({
+    x: Math.round(wa.x + (wa.width - OVERLAY_SIZE.width) / 2),
+    y: Math.round(wa.y + wa.height - OVERLAY_SIZE.height - 24),
+    ...OVERLAY_SIZE,
+  });
 }
 
 app.whenReady().then(() => {
@@ -77,12 +124,28 @@ app.whenReady().then(() => {
     return !!on;
   });
 
+  // Neck rest card: the page decides what to show (src/desktop/restView.js).
+  ipcMain.on('overlay:show', (_e, view) => {
+    if (!overlay) return;
+    if (!view) {
+      if (overlay.isVisible()) overlay.hide();
+      return;
+    }
+    overlay.webContents.send('overlay:update', view);
+    if (!overlay.isVisible()) {
+      placeOverlay();
+      overlay.showInactive();
+    }
+  });
+  ipcMain.on('overlay:action', (_e, action) => win?.webContents.send('shortcut', action === 'rest' ? 'restNow' : 'restLater'));
+
   // Keyboard shortcuts for a caregiver: pause/resume and re-center.
   globalShortcut.register('CommandOrControl+Alt+P', () => win?.webContents.send('shortcut', 'togglePause'));
   globalShortcut.register('CommandOrControl+Alt+C', () => win?.webContents.send('shortcut', 'recenter'));
   globalShortcut.register('CommandOrControl+Alt+W', () => win?.webContents.send('shortcut', 'wrongClick'));
 
   createWindow();
+  createOverlay();
 });
 
 app.on('will-quit', () => globalShortcut.unregisterAll());

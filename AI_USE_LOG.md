@@ -263,3 +263,32 @@ looks right in light and dark mode.
 - [ ] A real 5-minute session fills the numbers, and Ctrl+Alt+W marks the last click
 - [ ] Export CSV opens a save dialog in the Electron app
 - [ ] Thresholds in the decision tree (4 tracking losses, 2 wrong clicks, shake 6 px) fit real users
+
+## 2026-12-06 · Neck rest + low-movement mode in the Windows app (v0.5.0)
+
+**Why:** The rest features from Challenge 2 existed only in the browser try-out, and my comparison slide had to footnote
+that. The real product is the desktop app, so Sora's neck needs the rest there too. Scope kept tight: the same neck
+clock, no new features.
+
+**Tool:** Claude (Claude Code). I set the rules (the card only suggests, never takes the keyboard, rest = the existing
+eyes-closed pause). Claude drafted the code and tests.
+
+**What changed:**
+- `src/desktop/restView.js` (new, pure): decides what the rest card shows (nudge / resting countdown / done / hidden).
+- `electron/overlay.html`, `electron/overlay-preload.cjs`, `electron/main.cjs`: a small always-on-top card at the bottom
+  of the screen. `focusable: false` + `showInactive()` so it never steals the keyboard from the program in use.
+  Its two buttons send "Rest now" / "Later" back to the app. Closing the main window also closes the card.
+- `electron/preload.cjs`: one new bridge call, `showOverlay(view)`.
+- `src/desktop/app.js`, `desktop.html`, `src/desktop/desktop.css`: the rest coach from `src/core/restCoach.js` runs in
+  the main loop; Neck meter in the top bar; new **Neck rest** page (reminder on/off, low-movement mode, minutes);
+  Help row. Time with mouse control off counts as rest.
+- Version 0.5.0.
+
+**Checked by AI:** `npm test` → 173 passed (13 new in `tests/restView.test.js`, including a simulated 4-min session →
+nudge → 20 s eyes-closed rest → clock back to 0). `vite build` passes. Headless Chromium with a fake camera and a stub
+for the Electron bridge: Neck rest page renders, toggles save, "Rest now" pauses and the card shows the countdown.
+
+**Not checked (needs my Windows laptop):**
+- [ ] The card really stays on top of a full-screen browser / Word and does not take the keyboard
+- [ ] The head mouse can click "Rest now" / "Later" on the card
+- [ ] Card position with the taskbar on the side, and at 125 % / 150 % scaling

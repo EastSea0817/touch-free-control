@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'" />
+    <title>Nohands neck rest</title>
+    <style>
+      /* Small always-on-top card shown over every program (see src/desktop/restView.js). */
+      /* same "Lavender + Butter" palette as the main window */
+      :root { color-scheme: light dark; --bg: #ffffff; --text: #2a2633; --muted: #625c6e; --accent: #6d4fc2; --on-accent: #ffffff; --ok: #2e7d32; --line: #ece6de; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #211e29; --text: #eeeaf4; --muted: #bdb5cc; --accent: #cdbbff; --on-accent: #2a1866; --ok: #8bd99a; --line: #2e2a36; } }
+      html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+      body { font: 16px/1.35 'Segoe UI', system-ui, sans-serif; /* Lexend lives in dist/, this card loads from electron/ */ color: var(--text); user-select: none; }
+      .card { box-sizing: border-box; height: 100%; background: var(--bg); border: 3px solid var(--accent); border-radius: 16px; padding: 12px 16px; display: grid; gap: 8px; align-content: center; }
+      .card[data-mode='rest'], .card[data-mode='done'] { border-color: var(--ok); }
+      h1 { font-size: 19px; margin: 0; }
+      p { margin: 0; color: var(--muted); }
+      .bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+      .bar span { display: block; height: 100%; width: 0; background: var(--ok); transition: width 0.3s linear; }
+      .row { display: flex; gap: 12px; }
+      /* 64 px tall buttons, far apart: easy to hit with the head mouse */
+      button { flex: 1; min-height: 64px; font: inherit; font-weight: 600; border-radius: 12px; border: 2px solid var(--accent); background: var(--bg); color: var(--text); cursor: pointer; }
+      button.primary { background: var(--accent); color: var(--on-accent); }
+      .hidden { display: none !important; }
+      @media (prefers-reduced-motion: reduce) { .bar span { transition: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="card" id="card" role="status" aria-live="polite">
+      <h1 id="title"></h1>
+      <p id="text"></p>
+      <div class="bar" id="bar"><span id="fill"></span></div>
+      <div class="row" id="buttons">
+        <button class="primary" id="rest">Rest now</button>
+        <button id="later">Later</button>
+      </div>
+    </div>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      $('rest').onclick = () => window.overlay.press('rest');
+      $('later').onclick = () => window.overlay.press('later');
+      window.overlay.onUpdate((v) => {
+        if (!v) return;
+        $('card').dataset.mode = v.mode;
+        $('title').textContent = v.title;
+        $('text').textContent = v.text;
+        $('bar').classList.toggle('hidden', v.mode === 'nudge');
+        $('fill').style.width = `${Math.round(v.progress * 100)}%`;
+        $('buttons').classList.toggle('hidden', !v.buttons.length);
+      });
+    </script>
+  </body>
+</html>
