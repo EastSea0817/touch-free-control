@@ -241,3 +241,54 @@ mode (mouse as the head): finished the whole task, saw the rest countdown and th
 - [ ] Is 4 minutes the right nudge time with a real head? (neck clock with 3–5 classmates)
 - [ ] Is 0.01 the right movement deadband for a real webcam (does slow pointing count)?
 - [ ] Does low-movement mode feel too jumpy at 1.8×?
+
+
+## 2026-11-19 · My insights: four types of data analytics (DA200 Lesson 23)
+
+Goal: turn my Lesson 23 analytics plan into a real feature, on the user's own computer.
+
+- `src/core/usageStats.js` (pure, tested): session recorder + `describeSessions` (descriptive), `diagnose` (diagnostic:
+  wrong-click rate in dark / backlit / after 20 min / mouth vs wink, only when each group has 5+ clicks),
+  `predictRisk` (predictive: hand-written decision tree on the first 2 minutes, so every answer has a reason),
+  `prescribe` (prescriptive: suggestions with a settings patch; the app applies it only when the user presses Apply).
+- `src/data/statsStore.js`: separate localStorage key `nohands.stats.v1`, opt-in, max 30 sessions (queue), delete button.
+- Desktop: "My insights" page, "Last click was wrong" button + Ctrl+Alt+W shortcut, CSV export
+  (`nohands-sessions.csv`, `nohands-clicks.csv`) for Pandas / Excel. Visible app name is now **Nohands**.
+  The Windows build name and app id are unchanged on purpose: changing them would move the saved profile.
+
+**Checked by AI:** `npm test` → 140 passed (18 new). `vite build` passes. Headless Chromium with sample data: the page
+looks right in light and dark mode.
+
+**Not checked (needs my Windows laptop):**
+- [ ] A real 5-minute session fills the numbers, and Ctrl+Alt+W marks the last click
+- [ ] Export CSV opens a save dialog in the Electron app
+- [ ] Thresholds in the decision tree (4 tracking losses, 2 wrong clicks, shake 6 px) fit real users
+
+## 2026-12-06 · Neck rest + low-movement mode in the Windows app (v0.5.0)
+
+**Why:** The rest features from Challenge 2 existed only in the browser try-out, and my comparison slide had to footnote
+that. The real product is the desktop app, so Sora's neck needs the rest there too. Scope kept tight: the same neck
+clock, no new features.
+
+**Tool:** Claude (Claude Code). I set the rules (the card only suggests, never takes the keyboard, rest = the existing
+eyes-closed pause). Claude drafted the code and tests.
+
+**What changed:**
+- `src/desktop/restView.js` (new, pure): decides what the rest card shows (nudge / resting countdown / done / hidden).
+- `electron/overlay.html`, `electron/overlay-preload.cjs`, `electron/main.cjs`: a small always-on-top card at the bottom
+  of the screen. `focusable: false` + `showInactive()` so it never steals the keyboard from the program in use.
+  Its two buttons send "Rest now" / "Later" back to the app. Closing the main window also closes the card.
+- `electron/preload.cjs`: one new bridge call, `showOverlay(view)`.
+- `src/desktop/app.js`, `desktop.html`, `src/desktop/desktop.css`: the rest coach from `src/core/restCoach.js` runs in
+  the main loop; Neck meter in the top bar; new **Neck rest** page (reminder on/off, low-movement mode, minutes);
+  Help row. Time with mouse control off counts as rest.
+- Version 0.5.0.
+
+**Checked by AI:** `npm test` → 173 passed (13 new in `tests/restView.test.js`, including a simulated 4-min session →
+nudge → 20 s eyes-closed rest → clock back to 0). `vite build` passes. Headless Chromium with a fake camera and a stub
+for the Electron bridge: Neck rest page renders, toggles save, "Rest now" pauses and the card shows the countdown.
+
+**Not checked (needs my Windows laptop):**
+- [ ] The card really stays on top of a full-screen browser / Word and does not take the keyboard
+- [ ] The head mouse can click "Rest now" / "Later" on the card
+- [ ] Card position with the taskbar on the side, and at 125 % / 150 % scaling

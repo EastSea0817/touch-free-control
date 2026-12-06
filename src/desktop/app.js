@@ -15,6 +15,10 @@ import { createFeedback } from '../ui/feedback.js';
 import { createCursorGate } from './cursorGate.js';
 import { checkEnvironment, faceBox, averageBrightness } from './envCheck.js';
 import { gestureMeters, stepSensitivity, clickIntent, GESTURE_HELP } from './meters.js';
+import { createSessionRecorder, addSession, describeSessions, diagnose, predictRisk, prescribe, sessionsCsv, clicksCsv } from '../core/usageStats.js';
+import { loadStats, saveStats, clearStats } from '../data/statsStore.js';
+import { createRestCoach } from '../core/restCoach.js';
+import { restView, neckLabel, sameView } from './restView.js';
 
 const $ = (s) => document.querySelector(s);
 const desktop = window.desktop ?? null; // null when opened in a normal browser (tests)
@@ -43,6 +47,13 @@ const gate = createCursorGate();
 const feedback = createFeedback(document.createElement('div'));
 feedback.setMuted(!settings.sound);
 
+// Neck clock ("5-minute neck" finding): counts real head work and SUGGESTS a
+// rest. Same logic as the browser try-out (src/core/restCoach.js).
+const coachOpts = (s) => ({ breakEveryMs: s.breakEveryMs, restMs: s.restMs, enabled: s.breakNudge });
+const coach = createRestCoach(coachOpts(settings));
+let nudgeOpen = false;
+let shownView = null;
+
 const video = $('#video'); // the small live view in the sidebar; tracking reads this one
 const bigVideo = $('#video-big'); // the large preview on the camera page (same stream)
 const canvas = document.createElement('canvas');
@@ -53,6 +64,24 @@ const ctx2d = canvas.getContext('2d', { willReadFrequently: true });
 function save() {
   saveProfile({ settings, range, onboarded });
 }
+
+// ---------- usage insights (opt-in, numbers only, this computer only) ----------
+let stats = loadStats();
+let recorder = null;
+
+function startRecording() {
+  if (stats.optIn && !recorder) recorder = createSessionRecorder({ gesture: settings.faceClickGesture, settings });
+}
+
+function stopRecording() {
+  if (!recorder) return;
+  stats.sessions = addSession(stats.sessions, recorder.finish());
+  recorder = null;
+  saveStats(stats);
+}
+
+// keep what was recorded if the window is closed while controlling
+window.addEventListener('beforeunload', () => stopRecording());
 
 // ---------- startup ----------
 async function boot() {
@@ -66,6 +95,9 @@ async function boot() {
       if (!engine) return;
       if (name === 'togglePause') apply(engine.signal('togglePause', performance.now(), 'keyboard'));
       if (name === 'recenter') recenter();
+      if (name === 'wrongClick') markWrongClick();
+      if (name === 'restNow') restNow();
+      if (name === 'restLater') restLater();
     });
   }
   try {
@@ -119,11 +151,13 @@ function loop() {
 
   const r = engine.process(frame);
   if (page === 'click') renderMeters(face?.blendshapes ?? null);
+  updateRest(r, face, t);
 
   if (controlling) {
     const paused = r.state === STATE.PAUSED;
     const intent = clickIntent(face?.blendshapes ?? null, settings, r.progress.face) ? 1 : 0;
     const g = gate.update(r.cursor, intent, paused);
+    recorder?.frame({ face: !!face, cursor: r.cursor });
     if (g.move && desktop) desktop.moveMouse(g.move.x + screenInfo.x, g.move.y + screenInfo.y);
     apply(r.actions, g.clickAt);
   } else {
@@ -137,10 +171,12 @@ function apply(actions, clickAt = null) {
       const p = clickAt ?? engine.cursor;
       desktop?.click(a.button === 'right' ? 'right' : 'left', p.x + screenInfo.x, p.y + screenInfo.y);
       feedback.beep(a.button === 'right' ? 'right' : 'click');
+      recorder?.click();
     } else if (a.type === 'state') {
       renderStatus();
     } else if (a.type === 'paused') {
       feedback.beep('pause');
+      recorder?.pause();
       flash('Paused. Nothing will be clicked and the cursor stays still.');
     } else if (a.type === 'resumed') {
       feedback.beep('resume');
@@ -156,6 +192,40 @@ function flash(text) {
   el.classList.remove('hidden');
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => el.classList.add('hidden'), 2500);
+}
+
+// ---------- neck rest ----------
+function updateRest(r, face, t) {
+  const paused = r.state === STATE.PAUSED;
+  // With mouse control off the head is not working, so that time counts as rest too.
+  const c = coach.update({ t, pose: controlling ? face?.pose ?? null : null, paused: paused || !controlling });
+  if (c.nudge && controlling && !paused) {
+    nudgeOpen = true;
+    feedback.beep('confirm');
+  }
+  if (paused) nudgeOpen = false; // the user took the rest
+  if (c.rested && controlling) feedback.beep('resume');
+
+  const view = restView({ controlling, paused, nudgeOpen, coach: c, restMs: settings.restMs });
+  if (!sameView(view, shownView)) {
+    shownView = view;
+    desktop?.showOverlay(view);
+  }
+  const chip = $('#neck-chip');
+  chip.querySelector('.fill').style.width = `${Math.round(Math.min(1, c.load) * 100)}%`;
+  chip.classList.toggle('tired', c.load >= 1);
+  chip.querySelector('.neck-text').textContent = neckLabel(c.workMs, settings.breakEveryMs);
+}
+
+function restNow() {
+  nudgeOpen = false;
+  if (engine && engine.controller.state !== STATE.PAUSED) apply(engine.signal('togglePause', performance.now(), 'mouse'));
+}
+
+function restLater() {
+  nudgeOpen = false;
+  coach.snooze();
+  flash('OK. I will ask again in a couple of minutes.');
 }
 
 // ---------- status (sidebar card) ----------
@@ -196,6 +266,9 @@ function renderStepMarks() {
 function setControl(on) {
   controlling = on;
   gate.reset();
+  if (on) startRecording();
+  else stopRecording();
+  if (!on) nudgeOpen = false;
   if (on) {
     feedback.unlockAudio();
     onboarded = true;
@@ -212,6 +285,7 @@ function go(name) {
   if (name === 'camera') $('#next-camera').disabled = !envOk;
   if (name === 'range') $('#range-status').textContent = range ? 'I have a saved range. Start again to replace it.' : '';
   if (name === 'click') renderGestureChoice();
+  if (name === 'insights') renderInsights();
   $('.main').scrollTop = 0;
 }
 
@@ -250,6 +324,10 @@ function updateEnvironment(face) {
   const box = face ? faceBox(face.landmarks) : null;
   const env = checkEnvironment({ brightness, face: box });
   envOk = env.ok;
+  if (recorder) {
+    const code = (list) => env.hints.find((h) => list.includes(h.code))?.code;
+    recorder.env({ light: code(['dark', 'bright']) ?? 'ok', distance: code(['far', 'near']) ?? 'ok' });
+  }
   if (env.ok && !cameraChecked) {
     cameraChecked = true;
     renderStepMarks();
@@ -367,26 +445,43 @@ const SETTINGS_ROWS = [
   { key: 'winkHoldMs', label: 'Wink hold time', help: 'How long I keep one eye closed to click.', step: 250, min: 500, max: 3000, fmt: (v) => `${(v / 1000).toFixed(2)} s` },
   { key: 'eyesPauseHoldMs', label: 'Pause hold time', help: 'How long I close both eyes to pause.', step: 500, min: 1000, max: 4000, fmt: (v) => `${(v / 1000).toFixed(1)} s` },
 ];
+const REST_ROWS = [
+  { key: 'breakEveryMs', label: 'Suggest a rest after', help: 'Minutes of real head movement. Reading with a still head does not count.', step: 60000, min: 120000, max: 600000, fmt: (v) => `${Math.round(v / 60000)} min` },
+];
 const TOGGLES = [
   { id: 'swap', key: 'winkSwapEyes', label: 'Swap left and right eye', help: 'Use this if the camera image is not mirrored.' },
   { id: 'sound', key: 'sound', label: 'Click sounds', help: 'A short sound for each click and pause.' },
 ];
+const REST_TOGGLES = [
+  { id: 'nudge', key: 'breakNudge', label: 'Neck rest reminder', help: 'A small card over every program suggests a 20 s rest. It never pauses by itself.' },
+  { id: 'lowmove', key: 'lowMovement', label: 'Low-movement mode', help: 'Small head turns move the cursor further (1.8×), a little steadier.' },
+];
+const ALL_ROWS = [...SETTINGS_ROWS, ...REST_ROWS];
+const ALL_TOGGLES = [...TOGGLES, ...REST_TOGGLES];
 
-function renderSettings() {
-  $('#settings').innerHTML =
-    SETTINGS_ROWS.map(
+const stepperHtml = (rows) =>
+  rows
+    .map(
       (r) => `<div class="set-row"><div class="set-text"><b>${r.label}</b><small>${r.help}</small></div>
         <div class="stepper">
           <button class="pm" data-set="${r.key}" data-d="-1" aria-label="Less">−</button>
           <div class="step-mid"><output id="v-${r.key}">${r.fmt(settings[r.key])}</output><div class="mini-track"><span id="t-${r.key}"></span></div></div>
           <button class="pm" data-set="${r.key}" data-d="1" aria-label="More">+</button>
         </div></div>`,
-    ).join('') +
-    TOGGLES.map(
+    )
+    .join('');
+const toggleHtml = (toggles) =>
+  toggles
+    .map(
       (t) => `<div class="set-row"><div class="set-text"><b>${t.label}</b><small>${t.help}</small></div>
         <button class="switch" id="${t.id}" role="switch" aria-checked="${!!settings[t.key]}" aria-label="${t.label}"><span></span></button></div>`,
-    ).join('');
-  SETTINGS_ROWS.forEach(renderTrack);
+    )
+    .join('');
+
+function renderSettings() {
+  $('#settings').innerHTML = stepperHtml(SETTINGS_ROWS) + toggleHtml(TOGGLES);
+  $('#rest-settings').innerHTML = toggleHtml(REST_TOGGLES) + stepperHtml(REST_ROWS);
+  ALL_ROWS.forEach(renderTrack);
 }
 
 function renderTrack(row) {
@@ -398,6 +493,8 @@ function setSettings(next) {
   settings = { ...settings, ...next };
   engine.configure(settings);
   feedback.setMuted(!settings.sound);
+  coach.configure(coachOpts(settings));
+  if (!settings.breakNudge) nudgeOpen = false;
   save();
 }
 
@@ -416,6 +513,21 @@ function bindUi() {
   $('#btn-pause').onclick = () => apply(engine.signal('togglePause', performance.now(), 'mouse'));
   $('#btn-recenter').onclick = () => recenter();
   $('#btn-setup').onclick = () => go('camera');
+  $('#stats-optin').onclick = () => setOptIn(!stats.optIn);
+  $('#btn-wrong').onclick = () => markWrongClick();
+  $('#btn-export').onclick = () => exportCsv();
+  $('#btn-clear-stats').onclick = () => {
+    stopRecording();
+    stats = { optIn: stats.optIn, sessions: [] };
+    clearStats();
+    saveStats(stats);
+    startRecordingIfControlling();
+    renderInsights();
+    flash('Your usage numbers were deleted.');
+  };
+  setInterval(() => {
+    if (page === 'insights') renderInsights();
+  }, 2000);
 
   document.addEventListener('click', (e) => {
     const g = e.target.closest('[data-g]');
@@ -431,18 +543,117 @@ function bindUi() {
     }
     const s = e.target.closest('.pm[data-set]');
     if (s) {
-      const row = SETTINGS_ROWS.find((r) => r.key === s.dataset.set);
+      const row = ALL_ROWS.find((r) => r.key === s.dataset.set);
       const v = Math.round((settings[row.key] + row.step * Number(s.dataset.d)) * 1000) / 1000;
       setSettings({ [row.key]: Math.min(row.max, Math.max(row.min, v)) });
       renderTrack(row);
       return;
     }
-    const t = TOGGLES.find((x) => x.id === e.target.closest('.switch')?.id);
+    const t = ALL_TOGGLES.find((x) => x.id === e.target.closest('.switch')?.id);
     if (t) {
       setSettings({ [t.key]: !settings[t.key] });
       e.target.closest('.switch').setAttribute('aria-checked', String(!!settings[t.key]));
+      if (t.key === 'lowMovement') flash(settings.lowMovement ? 'Low-movement mode on: small head turns move the cursor further.' : 'Low-movement mode off.');
     }
   });
+}
+
+// ---------- My insights page (Lesson 23: descriptive, diagnostic, predictive, prescriptive) ----------
+function startRecordingIfControlling() {
+  if (controlling) startRecording();
+}
+
+function setOptIn(on) {
+  stats.optIn = on;
+  if (on) startRecordingIfControlling();
+  else stopRecording();
+  saveStats(stats);
+  renderInsights();
+}
+
+function markWrongClick() {
+  if (!recorder) return flash(stats.optIn ? 'Start mouse control first.' : 'Turn on "Keep usage numbers" in My insights first.');
+  flash(recorder.markWrong() ? 'Thanks. I noted that the last click was wrong.' : 'There was no click in the last 15 seconds.');
+  if (page === 'insights') renderInsights();
+}
+
+function esc(t) {
+  return String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+}
+
+function renderInsights() {
+  $('#stats-optin').setAttribute('aria-checked', String(stats.optIn));
+  $('#insights-body').classList.toggle('off', !stats.optIn);
+  // include the running session so the numbers move while you use the app
+  const live = recorder ? { ...recorder.session, clicks: recorder.session.clicks.slice() } : null;
+  const sessions = live ? [...stats.sessions, live] : stats.sessions;
+
+  // 1. Descriptive
+  const d = describeSessions(sessions);
+  const kpi = (v, label) => `<div class="kpi"><b>${v}</b><small>${label}</small></div>`;
+  $('#ins-kpis').innerHTML =
+    kpi(d.successRate === null ? '–' : `${d.successRate}%`, 'clicks that were right') +
+    kpi(d.wrongPer10, 'wrong clicks / 10 min') +
+    kpi(d.minutes, `minutes in ${d.sessions} session${d.sessions === 1 ? '' : 's'}`);
+  const max = Math.max(1, ...d.recent.map((r) => r.clicks));
+  $('#ins-bars').innerHTML = d.recent.length
+    ? d.recent
+        .map((r) => {
+          const ok = ((r.clicks - r.wrong) / max) * 100;
+          const bad = (r.wrong / max) * 100;
+          return `<div class="bar-col" title="${r.clicks} clicks, ${r.wrong} wrong, ${r.minutes} min"><div class="bad" style="height:${bad}%"></div><div class="ok" style="height:${ok}%"></div></div>`;
+        })
+        .join('')
+    : '<p class="muted">No sessions yet.</p>';
+
+  // 2. Diagnostic
+  const dx = diagnose(sessions);
+  $('#ins-why').innerHTML = dx.findings.length
+    ? dx.findings.map((f) => `<li><span>${esc(f.text)}<small>${f.wrongRate}% wrong vs ${f.baseRate}% otherwise</small></span></li>`).join('')
+    : `<li><span>${dx.enough ? 'Nothing stands out. Clicks go wrong about equally everywhere.' : 'Need more clicks to compare situations.'}<small>Based on ${dx.clicksUsed} clicks.</small></span></li>`;
+
+  // 3. Predictive
+  const risk = predictRisk(live);
+  const label = { low: 'Low risk', medium: 'Medium risk', high: 'High risk' }[risk.level] ?? 'Waiting';
+  $('#ins-risk').innerHTML = live
+    ? `<span class="risk-badge" data-level="${risk.level ?? ''}">${label}</span><span>${esc(risk.reason)}</span>`
+    : '<span class="muted">Start mouse control to see how this session is going.</span>';
+
+  // 4. Prescriptive (the user approves every change)
+  const todo = prescribe({ summary: d, findings: dx.findings, risk, settings, current: live });
+  $('#ins-todo').innerHTML = todo.length
+    ? todo
+        .map(
+          (t, i) => `<li><span>${esc(t.text)}<small>${esc(t.why)}</small></span>${
+            t.patch ? `<button class="btn tonal" data-apply="${i}">Apply</button>` : t.go ? `<button class="btn text" data-go="${t.go}">Open</button>` : ''
+          }</li>`,
+        )
+        .join('')
+    : '<li><span>No changes needed right now.</span></li>';
+  $('#ins-todo').onclick = (e) => {
+    const b = e.target.closest('[data-apply]');
+    if (!b) return;
+    const t = todo[Number(b.dataset.apply)];
+    setSettings(t.patch);
+    renderSettings();
+    renderGestureChoice();
+    flash(`Applied: ${t.text}`);
+    renderInsights();
+  };
+}
+
+function exportCsv() {
+  const all = recorder ? [...stats.sessions, recorder.session] : stats.sessions;
+  for (const [name, text] of [
+    ['nohands-sessions.csv', sessionsCsv(all)],
+    ['nohands-clicks.csv', clicksCsv(all)],
+  ]) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
 }
 
 boot();
