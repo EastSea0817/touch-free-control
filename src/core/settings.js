@@ -44,6 +44,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
   lowMovement: false,
   // Audio
   sound: true,
+  // Desktop app only: switch mouse control on as soon as the app opens.
+  // Off by default: a new user starts with a normal mouse in hand (src/desktop/firstRun.js).
+  startOnLaunch: false,
 });
 
 // Low-movement mode, in one place so it is easy to explain and test.
