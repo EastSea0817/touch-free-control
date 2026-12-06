@@ -309,3 +309,25 @@ kbd {
 .neck-chip.tired .fill { background: var(--warn); }
 .rest-how { margin-top: 16px; }
 @media (prefers-reduced-motion: reduce) { .neck-meter .fill { transition: none; } }
+
+/* ---------- first run: guide + speed & start ---------- */
+.hero-note { display: block; flex-basis: 100%; font-size: 14px; }
+.guide-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.guide-card {
+  display: grid; gap: 6px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.guide-card b { font-size: 18px; }
+.guide-card small { color: var(--muted); font-size: 15px; }
+.start-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 18px; padding: 20px 22px;
+  background: var(--tonal); color: var(--tonal-text); border-radius: var(--radius);
+}
+.start-card p { margin: 6px 0 0; }
+.btn.big { min-height: 72px; padding: 0 32px; font-size: 18px; flex: none; }
+.countdown {
+  position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; margin: 0; pointer-events: none; /* the switch stays clickable to cancel */
+  background: color-mix(in srgb, var(--bg) 85%, transparent); font-size: 40px; font-weight: 700; text-align: center;
+}
+@media (max-width: 900px) { .guide-grid { grid-template-columns: 1fr; } .start-card { flex-direction: column; align-items: stretch; } }
+.countdown small { display: block; margin-top: 12px; font-size: 18px; font-weight: 500; color: var(--muted); }

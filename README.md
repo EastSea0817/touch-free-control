@@ -18,7 +18,7 @@ injury, with ALS or with a strong tremor. I am building it as my individual proj
 
 ## Try it
 
-- **Windows app (the real tool):** download `Nohands-0.5.0-windows.zip` from
+- **Windows app (the real tool):** download `Nohands-0.5.1-windows.zip` from
   [Releases](https://github.com/EastSea0817/touch-free-control/releases), unzip it and run the `.exe`
   (Windows may warn about an unknown app: More info → Run anyway). Or build it yourself (see below).
 - **Browser demo (no install):** [eastsea0817.github.io/touch-free-control](https://eastsea0817.github.io/touch-free-control/)
@@ -37,13 +37,13 @@ webcam → face model (MediaPipe, on device) → head pose → my head range →
 The full picture, with the file for each step and where to look when something breaks:
 [docs/how-it-works.md](docs/how-it-works.md).
 
-## Desktop app (v0.5.0): controls the real Windows mouse
+## Desktop app (v0.5.1): controls the real Windows mouse
 
 The main app. It runs on Windows (Electron) and moves and clicks the **real** mouse, so it works in every program:
 the browser, Word, YouTube, games.
 
 - **Layout:** a sidebar (Home, the three setup steps with done marks, Cursor & timing, Shortcuts & help, a small live camera view) and a top bar with the status, Pause and a Mouse control on/off switch. Light and dark mode follow Windows.
-- **Setup once (3 steps):** camera and light check (light, distance, position) → 5-point head range → choose how to click and set its sensitivity with a live meter. After that the app starts by itself.
+- **Setup once (5 steps):** how it works (move, click, pause, stop) → camera and light check (light, distance, position) → 5-point head range → choose how to click (open mouth by default) with a live meter → speed & **Start Nohands**. The normal mouse keeps working the whole time: Nohands takes over only after the user presses Start Nohands and a 3-second countdown. Later launches wait for the switch, unless "Start Nohands when the app opens" is turned on.
 - **Click lock:** while a click gesture is being held, the cursor stays still, so the click lands where I aimed (opening the mouth or winking moves the face a little).
 - **Pause:** close both eyes for 2 s, or Ctrl+Alt+P (for a caregiver). **Re-center:** Ctrl+Alt+C.
 - **Neck rest (v0.5.0):** the same neck clock as the browser demo, now for the real mouse. It counts only minutes of real head movement; after 4 min a small card appears at the bottom of the screen **on top of every program** ("Rest now" / "Later", 64 px buttons the head mouse can hit). It never takes the keyboard focus and never pauses by itself. Rest = close both eyes for 2 s; the card counts down 20 s. **Low-movement mode** (1.8× gain) and the reminder minutes are on the **Neck rest** page. Logic: `src/core/restCoach.js` + `src/desktop/restView.js`.

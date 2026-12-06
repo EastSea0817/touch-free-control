@@ -19,6 +19,7 @@ import { createSessionRecorder, addSession, describeSessions, diagnose, predictR
 import { loadStats, saveStats, clearStats } from '../data/statsStore.js';
 import { createRestCoach } from '../core/restCoach.js';
 import { restView, neckLabel, sameView } from './restView.js';
+import { stepLabel, nextStep, shouldAutoStart, launchSettings, START_COUNTDOWN_S } from './firstRun.js';
 
 const $ = (s) => document.querySelector(s);
 const desktop = window.desktop ?? null; // null when opened in a normal browser (tests)
@@ -28,9 +29,10 @@ const desktop = window.desktop ?? null; // null when opened in a normal browser 
 const DESKTOP_DEFAULTS = { dwellEnabled: false };
 
 const profile = loadProfile();
-let settings = { ...profile.settings, ...DESKTOP_DEFAULTS };
-let range = profile.range;
 let onboarded = profile.onboarded;
+let settings = launchSettings({ ...profile.settings, ...DESKTOP_DEFAULTS }, onboarded);
+let range = profile.range;
+let guideSeen = onboarded;
 
 let screenInfo = { x: 0, y: 0, width: 1920, height: 1080 };
 let tracker = null;
@@ -93,6 +95,7 @@ async function boot() {
     if (!(await desktop.mouseSupported())) $('#mouse-note').classList.remove('hidden');
     desktop.onShortcut((name) => {
       if (!engine) return;
+      if (name === 'togglePause' && cancelCountdown()) return flash('Start cancelled.');
       if (name === 'togglePause') apply(engine.signal('togglePause', performance.now(), 'keyboard'));
       if (name === 'recenter') recenter();
       if (name === 'wrongClick') markWrongClick();
@@ -118,8 +121,12 @@ async function boot() {
   bindUi();
   renderSettings();
   renderGestureChoice();
-  // Caregiver-once setup: after the first setup the app goes straight to work.
-  if (onboarded) setControl(true);
+  // Never take over the mouse by surprise: only if the user chose
+  // "Start Nohands when the app opens" (src/desktop/firstRun.js).
+  if (shouldAutoStart({ onboarded, startOnLaunch: settings.startOnLaunch })) {
+    setControl(true);
+    flash('Nohands started. To stop: Ctrl+Alt+P or the Mouse control switch.');
+  }
   renderStatus();
   // A timer, not requestAnimationFrame: rAF stops when the window is minimized
   // or hidden, but the mouse must keep working while other apps are in front.
@@ -249,18 +256,56 @@ function renderStatus(forced) {
   $('#btn-begin').classList.toggle('hidden', onboarded);
   const start = $('#btn-start');
   start.classList.toggle('hidden', !onboarded);
-  start.textContent = controlling ? 'Stop mouse control' : 'Start mouse control';
+  start.textContent = controlling ? 'Stop Nohands' : 'Start Nohands';
   start.classList.toggle('primary', !controlling);
   start.classList.toggle('tonal', controlling);
   renderStepMarks();
 }
 
 function renderStepMarks() {
-  const done = { camera: onboarded || cameraChecked, range: onboarded || !!range, click: onboarded };
+  const done = { guide: guideSeen, camera: onboarded || cameraChecked, range: onboarded || !!range, click: onboarded, speed: onboarded };
   document.querySelectorAll('.step-mark').forEach((m) => {
     m.classList.toggle('done', !!done[m.dataset.for]);
     m.innerHTML = done[m.dataset.for] ? '<svg><use href="#i-check" /></svg>' : '';
   });
+}
+
+// Turning Nohands ON from a button: a short countdown first, so the pointer
+// never jumps away while the user still holds the normal mouse.
+let countdownTimer = null;
+function startNohands() {
+  if (controlling || countdownTimer || !engine) return;
+  const el = $('#countdown');
+  let n = START_COUNTDOWN_S;
+  const tick = () => {
+    if (n === 0) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+      el.classList.add('hidden');
+      setControl(true);
+      flash('Nohands is on. To stop: Ctrl+Alt+P, close both eyes for 2 s, or the Mouse control switch.');
+      return;
+    }
+    el.innerHTML = `<span>Nohands starts in ${n}…<small>Let go of the mouse and look at the middle of the screen.</small><small>Changed your mind? Press Ctrl+Alt+P or the switch.</small></span>`;
+    el.classList.remove('hidden');
+    n -= 1;
+  };
+  tick();
+  countdownTimer = setInterval(tick, 1000);
+}
+
+function cancelCountdown() {
+  if (!countdownTimer) return false;
+  clearInterval(countdownTimer);
+  countdownTimer = null;
+  $('#countdown').classList.add('hidden');
+  return true;
+}
+
+function toggleControl() {
+  if (cancelCountdown()) return;
+  if (controlling) setControl(false);
+  else startNohands();
 }
 
 function setControl(on) {
@@ -285,6 +330,12 @@ function go(name) {
   if (name === 'camera') $('#next-camera').disabled = !envOk;
   if (name === 'range') $('#range-status').textContent = range ? 'I have a saved range. Start again to replace it.' : '';
   if (name === 'click') renderGestureChoice();
+  if (name === 'guide') {
+    guideSeen = true;
+    renderStepMarks();
+  }
+  const no = document.querySelector(`.page[data-page="${name}"] .step-no`);
+  if (no) no.textContent = stepLabel(name);
   if (name === 'insights') renderInsights();
   $('.main').scrollTop = 0;
 }
@@ -452,12 +503,17 @@ const TOGGLES = [
   { id: 'swap', key: 'winkSwapEyes', label: 'Swap left and right eye', help: 'Use this if the camera image is not mirrored.' },
   { id: 'sound', key: 'sound', label: 'Click sounds', help: 'A short sound for each click and pause.' },
 ];
+const SPEED_ROWS = [SETTINGS_ROWS[0]];
+const SPEED_TOGGLES = [
+  { id: 'lowmove', key: 'lowMovement', label: 'Low-movement mode', help: 'Small head turns move the pointer further (1.8×), a little steadier.' },
+  { id: 'autostart', key: 'startOnLaunch', label: 'Start Nohands when the app opens', help: 'For someone who always uses Nohands. Off: start it yourself with the switch.' },
+];
 const REST_TOGGLES = [
   { id: 'nudge', key: 'breakNudge', label: 'Neck rest reminder', help: 'A small card over every program suggests a 20 s rest. It never pauses by itself.' },
   { id: 'lowmove', key: 'lowMovement', label: 'Low-movement mode', help: 'Small head turns move the cursor further (1.8×), a little steadier.' },
 ];
 const ALL_ROWS = [...SETTINGS_ROWS, ...REST_ROWS];
-const ALL_TOGGLES = [...TOGGLES, ...REST_TOGGLES];
+const ALL_TOGGLES = [...TOGGLES, ...REST_TOGGLES, ...SPEED_TOGGLES];
 
 const stepperHtml = (rows) =>
   rows
@@ -465,7 +521,7 @@ const stepperHtml = (rows) =>
       (r) => `<div class="set-row"><div class="set-text"><b>${r.label}</b><small>${r.help}</small></div>
         <div class="stepper">
           <button class="pm" data-set="${r.key}" data-d="-1" aria-label="Less">−</button>
-          <div class="step-mid"><output id="v-${r.key}">${r.fmt(settings[r.key])}</output><div class="mini-track"><span id="t-${r.key}"></span></div></div>
+          <div class="step-mid"><output data-v="${r.key}">${r.fmt(settings[r.key])}</output><div class="mini-track"><span data-t="${r.key}"></span></div></div>
           <button class="pm" data-set="${r.key}" data-d="1" aria-label="More">+</button>
         </div></div>`,
     )
@@ -474,19 +530,25 @@ const toggleHtml = (toggles) =>
   toggles
     .map(
       (t) => `<div class="set-row"><div class="set-text"><b>${t.label}</b><small>${t.help}</small></div>
-        <button class="switch" id="${t.id}" role="switch" aria-checked="${!!settings[t.key]}" aria-label="${t.label}"><span></span></button></div>`,
+        <button class="switch" data-toggle="${t.key}" role="switch" aria-checked="${!!settings[t.key]}" aria-label="${t.label}"><span></span></button></div>`,
     )
     .join('');
 
 function renderSettings() {
   $('#settings').innerHTML = stepperHtml(SETTINGS_ROWS) + toggleHtml(TOGGLES);
   $('#rest-settings').innerHTML = toggleHtml(REST_TOGGLES) + stepperHtml(REST_ROWS);
+  $('#speed-settings').innerHTML = stepperHtml(SPEED_ROWS) + toggleHtml(SPEED_TOGGLES);
   ALL_ROWS.forEach(renderTrack);
 }
 
+// the same setting can appear on two pages (speed on Cursor and on Speed & start)
 function renderTrack(row) {
-  $(`#v-${row.key}`).textContent = row.fmt(settings[row.key]);
-  $(`#t-${row.key}`).style.width = `${((settings[row.key] - row.min) / (row.max - row.min)) * 100}%`;
+  document.querySelectorAll(`[data-v="${row.key}"]`).forEach((el) => (el.textContent = row.fmt(settings[row.key])));
+  document.querySelectorAll(`[data-t="${row.key}"]`).forEach((el) => (el.style.width = `${((settings[row.key] - row.min) / (row.max - row.min)) * 100}%`));
+}
+
+function renderToggle(key) {
+  document.querySelectorAll(`.switch[data-toggle="${key}"]`).forEach((el) => el.setAttribute('aria-checked', String(!!settings[key])));
 }
 
 function setSettings(next) {
@@ -499,20 +561,21 @@ function setSettings(next) {
 }
 
 function bindUi() {
-  $('#btn-begin').onclick = () => go('camera');
-  $('#btn-start').onclick = () => setControl(!controlling);
-  $('#control-switch').onclick = () => setControl(!controlling);
-  $('#next-camera').onclick = () => go('range');
+  $('#btn-begin').onclick = () => go('guide');
+  $('#next-guide').onclick = () => go(nextStep('guide'));
+  $('#btn-start').onclick = () => toggleControl();
+  $('#control-switch').onclick = () => toggleControl();
+  $('#btn-start-nohands').onclick = () => {
+    if (controlling) return go('home');
+    startNohands();
+  };
+  $('#next-camera').onclick = () => go(nextStep('camera'));
   $('#cal-start').onclick = () => startCalibration();
   $('#cal-skip').onclick = () => go('click');
-  $('#next-click').onclick = () => {
-    setControl(true);
-    go('home');
-    flash('Setup is done. I am now controlling the mouse.');
-  };
+  $('#next-click').onclick = () => go(nextStep('click'));
   $('#btn-pause').onclick = () => apply(engine.signal('togglePause', performance.now(), 'mouse'));
   $('#btn-recenter').onclick = () => recenter();
-  $('#btn-setup').onclick = () => go('camera');
+  $('#btn-setup').onclick = () => go('guide');
   $('#stats-optin').onclick = () => setOptIn(!stats.optIn);
   $('#btn-wrong').onclick = () => markWrongClick();
   $('#btn-export').onclick = () => exportCsv();
@@ -549,10 +612,11 @@ function bindUi() {
       renderTrack(row);
       return;
     }
-    const t = ALL_TOGGLES.find((x) => x.id === e.target.closest('.switch')?.id);
+    const key = e.target.closest('.switch[data-toggle]')?.dataset.toggle;
+    const t = key && ALL_TOGGLES.find((x) => x.key === key);
     if (t) {
       setSettings({ [t.key]: !settings[t.key] });
-      e.target.closest('.switch').setAttribute('aria-checked', String(!!settings[t.key]));
+      renderToggle(t.key);
       if (t.key === 'lowMovement') flash(settings.lowMovement ? 'Low-movement mode on: small head turns move the cursor further.' : 'Low-movement mode off.');
     }
   });

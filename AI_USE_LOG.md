@@ -292,3 +292,30 @@ for the Electron bridge: Neck rest page renders, toggles save, "Rest now" pauses
 - [ ] The card really stays on top of a full-screen browser / Word and does not take the keyboard
 - [ ] The head mouse can click "Rest now" / "Later" on the card
 - [ ] Card position with the taskbar on the side, and at 125 % / 150 % scaling
+
+## 2026-12-06 · Fixes from my own Windows test of v0.5.0 (v0.5.1)
+
+**What I found on my laptop:**
+1. The mouse pointer kept disappearing. It came back only when I touched the screen or moved my wireless mouse.
+2. A first-time user starts with a normal mouse in hand. Nohands switched on too early (and by itself on every launch), which is confusing.
+
+**Root cause of 1 (Claude researched, I confirmed the symptom):** Windows hides the pointer after touch input (and with
+"Hide pointer while typing"). `SetCursorPos` moves the pointer but is not mouse *input*, so Windows keeps it hidden.
+
+**What changed:**
+- `electron/mouse.cjs`: every move is now also sent as real mouse input (`mouse_event` MOVE | ABSOLUTE | VIRTUALDESK),
+  then `SetCursorPos` places it on the exact pixel. New pure helper `toAbsolute()` (pixel → 0..65535, all monitors).
+- `src/desktop/firstRun.js` (new, pure): setup path guide → camera → head range → click → speed & start; auto-start
+  only if the user turned on "Start Nohands when the app opens" (off by default); a new user gets mouth-open click.
+- `desktop.html`, `src/desktop/app.js`, `src/desktop/desktop.css`: new "How it works" and "Speed & start" pages,
+  "Step n of 5", a 3-second countdown before Nohands takes over (Ctrl+Alt+P or the switch cancels it), and the same
+  countdown when starting from the switch. `src/core/settings.js`: `startOnLaunch: false`.
+
+**Checked by AI:** `npm test` → 183 passed (10 new: `firstRun`, `mouseAbsolute`). `vite build` passes. Headless
+Chromium with a fake camera: a fresh profile stays off, setup shows Step 1–5, Start Nohands counts down then controls,
+a relaunch stays off, and turns on by itself only with the new switch on.
+
+**Not checked (needs my Windows laptop):**
+- [ ] The pointer stays visible after touching the screen and while typing
+- [ ] Pointer lands on the exact spot with two monitors and at 125 % / 150 % scaling
+- [ ] Ctrl+Alt+P cancels the countdown
