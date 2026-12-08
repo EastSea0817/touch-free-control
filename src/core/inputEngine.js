@@ -101,13 +101,21 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
       const actions = [];
       const face = frame.face;
 
+      // Click lock: while the mouth/eyebrow click gesture is in progress, the
+      // cursor holds still, so a click lands where the user aimed even if the
+      // head nods a little while opening the mouth.
+      const lockLevel = cfg.faceClickEnabled && cfg.faceClickGesture !== 'wink' && face
+        ? blendshapeValue(face.blendshapes, cfg.faceClickGesture)
+        : null;
+      const clickLock = cfg.clickLock !== false && lockLevel !== null && lockLevel >= cfg.faceClickOff;
+
       // 1. Cursor
       if (face?.pose) {
         if (!autoRange && !userRange) {
           centerSamples.push(face.pose);
           if (centerSamples.length >= AUTO_CENTER_FRAMES) autoRange = rangeAroundCenter(averagePose(centerSamples));
         }
-        if (moveCursor) {
+        if (moveCursor && !clickLock) {
           const target = poseToScreen(face.pose, scaleRange(currentRange(), motion.cursorSpeed), screen);
           cursor = smoother.filter(target, t);
         }

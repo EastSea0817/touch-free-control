@@ -103,3 +103,35 @@ describe('recenter', () => {
     expect(e.range.center.pitch).toBeCloseTo(0.05);
   });
 });
+
+describe('click lock', () => {
+  const make = (extra = {}) =>
+    createInputEngine({
+      settings: { ...DEFAULT_SETTINGS, faceClickGesture: 'jawOpen', dwellEnabled: false, smoothing: 0, ...extra },
+      screen,
+      hitTest: () => null,
+    });
+  const face = (pitch, jawOpen) => ({ pose: { yaw: 0, pitch }, blendshapes: { jawOpen } });
+
+  it('holds the cursor still while the mouth is opening, then follows the head again', () => {
+    const e = make();
+    let t = 0;
+    let out;
+    for (let i = 0; i < 40; i++) out = e.process({ t: (t += 33), face: face(0, 0.02) });
+    const before = out.cursor.y;
+    for (let i = 0; i < 10; i++) out = e.process({ t: (t += 33), face: face(0.05, 0.7) });
+    expect(out.cursor.y).toBeCloseTo(before, 3);
+    for (let i = 0; i < 30; i++) out = e.process({ t: (t += 33), face: face(0.05, 0.02) });
+    expect(out.cursor.y).toBeLessThan(before);
+  });
+
+  it('does not lock when the click gesture is wink', () => {
+    const e = make({ faceClickGesture: 'wink' });
+    let t = 0;
+    let out;
+    for (let i = 0; i < 40; i++) out = e.process({ t: (t += 33), face: face(0, 0.02) });
+    const before = out.cursor.y;
+    for (let i = 0; i < 30; i++) out = e.process({ t: (t += 33), face: face(0.05, 0.7) });
+    expect(out.cursor.y).toBeLessThan(before);
+  });
+});

@@ -138,14 +138,27 @@ kbd {
 
 /* ---------- home ---------- */
 .hero {
-  display: grid; grid-template-columns: 1fr 260px; gap: 28px; align-items: center; padding: 32px 36px;
+  display: grid; grid-template-columns: 1fr 300px; gap: 28px; align-items: center; padding: 32px 36px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 24px; box-shadow: var(--shadow);
 }
 .hero h1 { margin: 0 0 8px; font-size: 30px; line-height: 38px; letter-spacing: -.02em; font-weight: 700; }
 .lead { margin: 0 0 10px; font-size: 16px; color: var(--muted); }
 .disclaimer { margin: 0 0 22px; font-size: 13px; color: var(--muted); }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.hero-art { width: 100%; height: auto; }
+.hero-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.hero-legend li {
+  display: flex; align-items: center; gap: 14px; padding: 10px 14px;
+  background: color-mix(in srgb, var(--tonal) 45%, var(--surface)); border-radius: 16px;
+}
+.hero-legend span { display: flex; flex-direction: column; line-height: 22px; }
+.hero-legend b { font-size: 16px; font-weight: 600; }
+.hero-legend small { font-size: 14px; color: var(--muted); }
+.legend-face { width: 56px; height: 56px; flex: none; }
+.lf-head { fill: var(--surface); stroke: var(--accent); stroke-width: 3.5; }
+.lf-fill { fill: var(--accent); }
+.lf-line { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; }
+.lf-cue { fill: var(--butter); }
+.lf-cue-line { fill: none; stroke: var(--butter); stroke-width: 3.5; stroke-linecap: round; }
 .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 18px; }
 .tile {
   display: flex; align-items: center; gap: 16px; min-height: 88px; padding: 16px 18px; text-align: left; cursor: pointer;
@@ -267,7 +280,8 @@ kbd {
   .nav .step-mark { position: absolute; top: 4px; right: 6px; width: 18px; height: 18px; }
   .main { padding: 32px 24px; }
   .hero { grid-template-columns: 1fr; }
-  .hero-art { display: none; }
+  .hero-legend { grid-template-columns: repeat(3, 1fr); }
+  .hero-legend li { flex-direction: column; text-align: center; }
   .camera-layout, .gestures, .tiles { grid-template-columns: 1fr; }
   .topbar { margin: -32px -24px 24px; padding: 12px 24px; top: -32px; }
   .flash { left: calc(104px + (100vw - 104px) / 2); }

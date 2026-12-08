@@ -319,3 +319,17 @@ a relaunch stays off, and turns on by itself only with the new switch on.
 - [ ] The pointer stays visible after touching the screen and while typing
 - [ ] Pointer lands on the exact spot with two monitors and at 125 % / 150 % scaling
 - [ ] Ctrl+Alt+P cancels the countdown
+
+## 2026-12-08 · Mouth click pushed the cursor up + new Home picture (v0.5.2)
+
+**My test finding:** when I opened my mouth to click, the cursor kept moving UP, so I could not click what I aimed at.
+**Cause (AI found, I confirmed in code):** pitch used the face centre between forehead and chin. Opening the mouth drops the chin,
+so the centre moved down and the nose looked "higher" → cursor up.
+**Fix (AI generated):**
+- `src/input/headPointer.js`: pitch now uses the cheek line (landmarks 234/454) and face width, which do not move with the jaw. `POSE_VERSION = 2`.
+- `src/data/profileStore.js`: a head range saved with the old formula is dropped, so Head range must be calibrated again once.
+- `src/core/inputEngine.js`: **click lock** — while the mouth/eyebrow gesture is above the release level (0.25), the cursor holds still, so the click lands where I aimed.
+- Home: the old face + screen picture looked too close to Google's Project Gameface art. Replaced by a 3-row legend of Nohands' own moves (turn head = move, open mouth = click, close eyes 2 s = pause/rest), icon + text, not colour alone (L8 mental model, L17).
+
+**Checked by AI:** `npm test` → 187 passed (new: chin drop does not change pitch; old range dropped; cursor holds during the mouth click; no lock for winks). Home screenshots in light, dark and narrow.
+**I still need to check on Windows:** open mouth → cursor stays still and clicks; redo Head range once.

@@ -2,7 +2,7 @@
 // Only numbers are stored, never images. `storage` is injectable for tests.
 
 import { mergeSettings } from '../core/settings.js';
-import { validateRange } from '../input/headPointer.js';
+import { validateRange, POSE_VERSION } from '../input/headPointer.js';
 
 const KEY = 'tfc.profile.v1';
 
@@ -23,7 +23,9 @@ export function loadProfile(storage) {
   } catch {
     raw = null;
   }
-  const range = raw && raw.range && isRange(raw.range) && validateRange(raw.range) ? raw.range : null;
+  // A range saved with an older pose formula would put the cursor in the wrong
+  // place, so it is dropped and Head range asks for a new calibration.
+  const range = raw && raw.poseVersion === POSE_VERSION && raw.range && isRange(raw.range) && validateRange(raw.range) ? raw.range : null;
   return { settings: mergeSettings(raw?.settings), range, onboarded: raw?.onboarded === true };
 }
 
@@ -31,7 +33,7 @@ export function saveProfile(profile, storage) {
   const s = safeStorage(storage);
   if (!s) return false;
   try {
-    s.setItem(KEY, JSON.stringify({ settings: profile.settings, range: profile.range ?? null, onboarded: !!profile.onboarded }));
+    s.setItem(KEY, JSON.stringify({ settings: profile.settings, range: profile.range ?? null, poseVersion: POSE_VERSION, onboarded: !!profile.onboarded }));
     return true;
   } catch {
     return false;

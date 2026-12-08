@@ -33,6 +33,15 @@ describe('profileStore', () => {
     expect(p.range).toBeNull();
   });
 
+  it('drops a head range saved with the old pose formula (needs a new calibration)', () => {
+    const s = memoryStorage();
+    const range = { center: { yaw: 0, pitch: 0 }, left: -0.2, right: 0.2, up: 0.1, down: -0.1 };
+    s.setItem('tfc.profile.v1', JSON.stringify({ settings: DEFAULT_SETTINGS, range, onboarded: true }));
+    const p = loadProfile(s);
+    expect(p.range).toBeNull();
+    expect(p.onboarded).toBe(true);
+  });
+
   it('clears the profile', () => {
     const s = memoryStorage();
     saveProfile({ settings: DEFAULT_SETTINGS, range: null }, s);
