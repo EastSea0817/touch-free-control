@@ -13,10 +13,14 @@ export const FACE_GESTURES = Object.freeze([
   { id: 'browDown', label: 'Lower eyebrows', hint: 'Frown: pull your eyebrows down.' },
 ]);
 
+// Close both eyes ~0.5-1.5 s, open = click (pointer frozen while closed). See eyeClick.js.
+export const EYES_SHUT = 'eyesShut';
+
 export const GESTURE_IDS = Object.freeze(FACE_GESTURES.map((g) => g.id));
 
 export function gestureLabel(id) {
   if (id === 'wink') return 'Wink';
+  if (id === EYES_SHUT) return 'Close eyes, then open';
   return FACE_GESTURES.find((g) => g.id === id)?.label ?? 'Off';
 }
 
@@ -33,7 +37,7 @@ export const EXTRA_ACTIONS = Object.freeze([
  */
 export function takenGestures(settings, exceptKey = null) {
   const taken = new Set();
-  if (exceptKey !== 'faceClickGesture' && settings.faceClickGesture !== 'wink') taken.add(settings.faceClickGesture);
+  if (exceptKey !== 'faceClickGesture' && settings.faceClickGesture !== 'wink' && settings.faceClickGesture !== EYES_SHUT) taken.add(settings.faceClickGesture);
   for (const a of EXTRA_ACTIONS) if (a.key !== exceptKey && settings[a.key]) taken.add(settings[a.key]);
   return taken;
 }
@@ -45,7 +49,7 @@ export function takenGestures(settings, exceptKey = null) {
  */
 export function assignGesture(settings, key, id) {
   const next = { ...settings, [key]: id };
-  if (!id || id === 'wink') return next;
+  if (!id || id === 'wink' || id === EYES_SHUT) return next;
   for (const a of EXTRA_ACTIONS) if (a.key !== key && next[a.key] === id) next[a.key] = '';
   return next;
 }

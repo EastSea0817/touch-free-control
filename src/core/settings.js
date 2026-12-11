@@ -19,7 +19,11 @@ export const DEFAULT_SETTINGS = Object.freeze({
   dwellRadiusPx: 40,
   // Face click (primary)
   faceClickEnabled: true,
-  faceClickGesture: 'wink', // 'wink' or any id in src/input/gestures.js
+  faceClickGesture: 'wink', // 'wink', 'eyesShut' or any id in src/input/gestures.js
+  // "Close eyes, then open" click (eyesShut): a close this long clicks on opening.
+  // Shorter = a normal blink (ignored). Longer = no click (long close = pause).
+  eyeClickMinMs: 500,
+  eyeClickMaxMs: 1500,
   // Extra actions on other face moves (like Gameface). '' = off; the user picks.
   rightClickGesture: '',
   scrollDownGesture: '',
@@ -89,7 +93,7 @@ export function mergeSettings(saved) {
 // − / + or toggle buttons, because sliders cannot be dragged with the
 // virtual cursor.
 export const SETTING_SPECS = Object.freeze([
-  { key: 'faceClickGesture', label: 'Click with', type: 'choice', options: [['wink', 'Winks'], ...FACE_GESTURES.map((g) => [g.id, g.label])] },
+  { key: 'faceClickGesture', label: 'Click with', type: 'choice', options: [['wink', 'Winks'], ['eyesShut', 'Close eyes, then open'], ...FACE_GESTURES.map((g) => [g.id, g.label])] },
   { key: 'rightClickGesture', label: 'Right click with', type: 'choice', options: [['', 'Off'], ...FACE_GESTURES.map((g) => [g.id, g.label])] },
   { key: 'scrollDownGesture', label: 'Scroll down with', type: 'choice', options: [['', 'Off'], ...FACE_GESTURES.map((g) => [g.id, g.label])] },
   { key: 'scrollUpGesture', label: 'Scroll up with', type: 'choice', options: [['', 'Off'], ...FACE_GESTURES.map((g) => [g.id, g.label])] },
@@ -105,7 +109,7 @@ export const SETTING_SPECS = Object.freeze([
   { key: 'cursorSpeed', label: 'Cursor speed (lower = less sensitive)', type: 'number', min: 0.4, max: 1.6, step: 0.1, digits: 1 },
   { key: 'smoothing', label: 'Cursor smoothing (higher = steadier, slower)', type: 'number', min: 0, max: 1, step: 0.1, digits: 1 },
   { key: 'eyesPauseHoldMs', label: 'Close both eyes to pause for', type: 'number', min: 1000, max: 4000, step: 500, unit: 's', scale: 1000, digits: 1 },
-  { key: 'handEnabled', label: 'Hand gestures (fist = click, open palm = pause)', type: 'bool' },
+  { key: 'handEnabled', label: 'Extra, only if you can move a hand a little: hand gestures (fist = click, open palm = pause)', type: 'bool' },
   { key: 'sound', label: 'Click sounds', type: 'bool' },
 ]);
 
