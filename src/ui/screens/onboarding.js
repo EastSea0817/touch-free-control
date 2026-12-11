@@ -26,8 +26,8 @@ export function howToPressText(s) {
 /** Text for the two extra-option buttons: on/off plus what the option actually does. */
 export function optionLabels(s) {
   return {
-    dwell: { on: !!s.dwellEnabled, title: `Hold-still (dwell) click: ${s.dwellEnabled ? 'on' : 'off'}`, help: 'Keep the cursor still on a button for a moment (about 1 s) to click it.' },
-    hand: { on: !!s.handEnabled, title: `Hand gestures: ${s.handEnabled ? 'on' : 'off'}`, help: 'For people who can move a hand a little: show a fist to click, hold an open palm to pause.' },
+    dwell: { on: !!s.dwellEnabled, icon: '⏳', title: `Extra: hold-still (dwell) click: ${s.dwellEnabled ? 'on' : 'off'}`, help: 'Keep the cursor still on a button for a moment (about 1 s) to click it. Good when a face move is tiring.' },
+    hand: { on: !!s.handEnabled, icon: '✊ 🖐️', title: `Extra: hand gestures: ${s.handEnabled ? 'on' : 'off'}`, help: 'For people who can move a hand a little: show a fist ✊ to click, hold an open palm 🖐️ to pause.' },
   };
 }
 
@@ -57,7 +57,9 @@ export function createOnboarding({ root, app }) {
     const labels = optionLabels(s);
     for (const [id, l] of [['#onb-dwell', labels.dwell], ['#onb-hand', labels.hand]]) {
       const b = root.querySelector(id);
-      b.replaceChildren(Object.assign(document.createElement('strong'), { textContent: l.title }), Object.assign(document.createElement('span'), { textContent: l.help }));
+      const icon = Object.assign(document.createElement('span'), { className: 'choice-icon', textContent: l.icon });
+      icon.setAttribute('aria-hidden', 'true');
+      b.replaceChildren(icon, Object.assign(document.createElement('strong'), { textContent: l.title }), Object.assign(document.createElement('span'), { textContent: l.help }));
       b.setAttribute('aria-pressed', String(l.on));
     }
   }

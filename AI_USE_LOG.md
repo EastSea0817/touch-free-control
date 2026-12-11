@@ -368,3 +368,9 @@ so the centre moved down and the nose looked "higher" → cursor up.
 - `index.html`, `src/core/debugLog.js`: visible name "Touch-free Control" → "Nohands".
 **Checked by AI:** `npm.cmd test` → 212 passed (new tests in `tests/onboarding.test.js`, `tests/settings.test.js`); `npm.cmd run build` passes; in the browser as a new visitor: title/header "Nohands", hint names no move, no click card pre-selected.
 **I still need to check:** on the live link, pick a move in step 3 and click with it.
+
+## 2026-12-11 · Web: icons and plain meaning on "Choose how to click"
+
+**My finding (Ben):** the five cards on the click step were hard to tell apart; I asked for pictures/emoji.
+**Fix (AI generated):** `index.html`, `src/styles.css`, `src/ui/screens/onboarding.js`: each card gets a large emoji (😉 wink, 😮 open mouth, 🤨 eyebrows, ⏳ dwell, ✊🖐️ hand; `aria-hidden`, text still says everything). A line under the heading says "1. Pick one face move for clicking. 2. Below it, turn on extra ways to click". The two lower cards start with "Extra:".
+**Checked by AI:** `npm.cmd test` → 212 passed (`tests/onboarding.test.js` updated); `npm.cmd run build` passes; browser screenshot of the step.

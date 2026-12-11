@@ -22,12 +22,14 @@ describe('camera check', () => {
 describe('extra option labels', () => {
   it('say on/off and explain what each option does', () => {
     const off = optionLabels({ dwellEnabled: false, handEnabled: false });
-    expect(off.hand.title).toBe('Hand gestures: off');
+    expect(off.hand.title).toBe('Extra: hand gestures: off');
+    expect(off.hand.icon).toBeTruthy();
+    expect(off.dwell.icon).toBeTruthy();
     expect(off.hand.help).toMatch(/fist.*click/i);
     expect(off.hand.help).toMatch(/open palm.*pause/i);
     expect(off.dwell.help).toMatch(/still/i);
     const on = optionLabels({ dwellEnabled: true, handEnabled: true });
-    expect(on.hand).toMatchObject({ on: true, title: 'Hand gestures: on' });
+    expect(on.hand).toMatchObject({ on: true, title: 'Extra: hand gestures: on' });
     expect(on.dwell.on).toBe(true);
   });
 });
