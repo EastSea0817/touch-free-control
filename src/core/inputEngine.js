@@ -14,6 +14,8 @@ import { createTrigger, createHoldDetector, blendshapeValue, eyesClosedValue, wi
 import { createInputController, STATE } from './inputController.js';
 import { motionSettings } from './settings.js';
 import { createGestureMap } from './gestureMap.js';
+import { createEyeClick } from '../input/eyeClick.js';
+import { EYES_SHUT } from '../input/gestures.js';
 
 const AUTO_CENTER_FRAMES = 15;
 
@@ -34,6 +36,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
   const palmHold = createHoldDetector({ holdMs: cfg.handPauseHoldMs });
   const controller = createInputController({ confirmTimeoutMs: cfg.confirmTimeoutMs });
   const gestureMap = createGestureMap(cfg);
+  const eyeClick = createEyeClick(eyeClickOpts(cfg));
 
   let cursor = { x: screen.width / 2, y: screen.height / 2 };
 
@@ -83,6 +86,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
       palmHold.configure({ holdMs: cfg.handPauseHoldMs });
       controller.configure({ confirmTimeoutMs: cfg.confirmTimeoutMs });
       gestureMap.configure(cfg);
+      eyeClick.configure(eyeClickOpts(cfg));
     },
     /** Point the cursor somewhere directly (dev mode: real mouse). */
     setCursor(p) {
@@ -107,10 +111,19 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
       // Click lock: while the mouth/eyebrow click gesture is in progress, the
       // cursor holds still, so a click lands where the user aimed even if the
       // head nods a little while opening the mouth.
-      const lockLevel = cfg.faceClickEnabled && cfg.faceClickGesture !== 'wink' && face
+      const eyesMode = cfg.faceClickEnabled && cfg.faceClickGesture === EYES_SHUT;
+      const lockLevel = cfg.faceClickEnabled && cfg.faceClickGesture !== 'wink' && !eyesMode && face
         ? blendshapeValue(face.blendshapes, cfg.faceClickGesture)
         : null;
-      const clickLock = cfg.clickLock !== false && lockLevel !== null && lockLevel >= cfg.faceClickOff;
+      // "Close eyes, then open": closing the eyes freezes the pointer; opening clicks.
+      let eye = { locked: false, fired: false, progress: 0 };
+      if (eyesMode) {
+        const closed = face ? eyesClosedValue(face.blendshapes) : null;
+        eye = eyeClick.update(closed === null ? null : closed >= cfg.eyesClosedThreshold, t);
+      } else {
+        eyeClick.reset();
+      }
+      const clickLock = eye.locked || (cfg.clickLock !== false && lockLevel !== null && lockLevel >= cfg.faceClickOff);
 
       // 1. Cursor
       if (face?.pose) {
@@ -131,7 +144,8 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
       // Dwell only while the cursor is really being driven (face tracked, or
       // the real mouse in dev mode): a frozen cursor must never dwell-click.
       const cursorLive = !!face?.pose || !moveCursor;
-      if (cfg.dwellEnabled && !paused && cursorLive) {
+      // (no dwell while the eyes are shut for an eye click: one click, not two)
+      if (cfg.dwellEnabled && !paused && cursorLive && !eye.locked) {
         const d = dwell.update(cursor, t, !!hit?.clickable, hit?.key ?? null);
         dwellProgress = d.progress;
         if (d.fired) actions.push(...controller.handle(signalToEvent('dwell', hit, t)));
@@ -150,6 +164,10 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
         faceLevel = face ? faceProgress : null;
         if (l.fired) actions.push(...controller.handle(signalToEvent('wink', hit, t)));
         if (r.fired) actions.push(...controller.handle(signalToEvent('wink', hit, t, 'right')));
+      } else if (eyesMode) {
+        faceProgress = eye.progress;
+        faceLevel = face ? eyesClosedValue(face.blendshapes) : null;
+        if (eye.fired) actions.push(...controller.handle(signalToEvent('eyes', hit, t)));
       } else if (cfg.faceClickEnabled) {
         faceLevel = face ? blendshapeValue(face.blendshapes, cfg.faceClickGesture) : null;
         const r = faceTrigger.update(faceLevel, t);
@@ -219,6 +237,11 @@ function winkTriggerOpts(cfg) {
     refractoryMs: cfg.refractoryMs,
     graceMs: cfg.trackingGraceMs,
   };
+}
+
+function eyeClickOpts(cfg) {
+  // a close long enough to pause must never also click
+  return { minMs: cfg.eyeClickMinMs, maxMs: Math.min(cfg.eyeClickMaxMs, cfg.eyesPauseHoldMs - 300), graceMs: cfg.trackingGraceMs };
 }
 
 function faceTriggerOpts(cfg) {

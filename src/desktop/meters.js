@@ -2,18 +2,20 @@
 // Idea from Google Project Gameface's "Gesture size" slider with a live dot,
 // rebuilt here for my own gestures (winks, mouth, eyebrows) and thresholds.
 
-import { FACE_GESTURES, gestureLabel } from '../input/gestures.js';
-import { blendshapeValue } from '../input/faceClick.js';
+import { FACE_GESTURES, gestureLabel, EYES_SHUT } from '../input/gestures.js';
+import { blendshapeValue, eyesClosedValue } from '../input/faceClick.js';
 
 export const GESTURE_HELP = Object.freeze({
   ...Object.fromEntries(FACE_GESTURES.map((g) => [g.id, g.hint])),
   wink: 'Close ONE eye and hold it: left eye = left click, right eye = right click. Normal blinks close both eyes and never click.',
   jawOpen: 'Open your mouth wide and hold it briefly. Talking should stay below the line.',
+  [EYES_SHUT]: 'Move the pointer with your head, close BOTH eyes (about 1 s) to freeze it, open them to click. Quick blinks do nothing; closing for 2 s still pauses.',
 });
 
 const LIMITS = Object.freeze({
   winkClosed: { min: 0.3, max: 0.9, step: 0.05 },
   faceClickOn: { min: 0.3, max: 0.85, step: 0.05 },
+  eyesClosedThreshold: { min: 0.3, max: 0.85, step: 0.05 },
 });
 
 const round2 = (v) => Math.round(v * 100) / 100;
@@ -34,13 +36,16 @@ export function gestureMeters(blendshapes, settings) {
       { id: 'winkRight', label: 'Right eye (right click)', value: r, threshold: settings.winkClosed },
     ];
   }
+  if (settings.faceClickGesture === EYES_SHUT) {
+    return [{ id: 'eyes', label: 'Both eyes closed (click when you open them)', value: num(eyesClosedValue(b)), threshold: settings.eyesClosedThreshold }];
+  }
   const label = `${gestureLabel(settings.faceClickGesture)} (click)`;
   return [{ id: 'face', label, value: num(blendshapeValue(b, settings.faceClickGesture)), threshold: settings.faceClickOn }];
 }
 
 /** dir +1 = harder to click (higher line), -1 = easier. Returns a NEW settings object. */
 export function stepSensitivity(settings, meterId, dir) {
-  const key = meterId === 'face' ? 'faceClickOn' : 'winkClosed';
+  const key = meterId === 'face' ? 'faceClickOn' : meterId === 'eyes' ? 'eyesClosedThreshold' : 'winkClosed';
   const lim = LIMITS[key];
   const v = round2(Math.min(lim.max, Math.max(lim.min, settings[key] + Math.sign(dir) * lim.step)));
   const next = { ...settings, [key]: v };

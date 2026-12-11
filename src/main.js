@@ -375,7 +375,7 @@ function render(out, frame) {
   cursor.move(out.cursor);
   renderRest(out, frame);
   // the ring fills for dwell, and also while a wink is being held
-  cursor.setDwell(settings.faceClickGesture === 'wink' ? Math.max(out.progress.dwell, out.progress.face) : out.progress.dwell);
+  cursor.setDwell(settings.faceClickGesture === 'wink' || settings.faceClickGesture === 'eyesShut' ? Math.max(out.progress.dwell, out.progress.face) : out.progress.dwell);
   setHover(out.hit?.clickable ? byKey.get(out.hit.key)?.deref() : null);
   applyActions(out.actions);
   indicator.update({
@@ -556,6 +556,7 @@ const GESTURES = {
   wink: { hint: 'wink your left eye and hold it until the ring is full (right eye = right click)', label: 'Wink' },
   jawOpen: { hint: 'open your mouth for a moment', label: 'Mouth' },
   browInnerUp: { hint: 'raise your eyebrows for a moment', label: 'Eyebrows' },
+  eyesShut: { hint: 'close both eyes, then open them', label: 'Eyes' },
 };
 
 function updateHints() {

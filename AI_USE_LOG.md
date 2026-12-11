@@ -374,3 +374,11 @@ so the centre moved down and the nose looked "higher" → cursor up.
 **My finding (Ben):** the five cards on the click step were hard to tell apart; I asked for pictures/emoji.
 **Fix (AI generated):** `index.html`, `src/styles.css`, `src/ui/screens/onboarding.js`: each card gets a large emoji (😉 wink, 😮 open mouth, 🤨 eyebrows, ⏳ dwell, ✊🖐️ hand; `aria-hidden`, text still says everything). A line under the heading says "1. Pick one face move for clicking. 2. Below it, turn on extra ways to click". The two lower cards start with "Extra:".
 **Checked by AI:** `npm.cmd test` → 212 passed (`tests/onboarding.test.js` updated); `npm.cmd run build` passes; browser screenshot of the step.
+
+## 2026-12-11 · Face-only "close eyes, then open" click; hand gestures out of the main path
+
+**My idea (Ben):** a fist click contradicts the purpose (my users cannot use their hands). I want a face-only way: move the pointer with the head, close the eyes to freeze it, open them to click.
+**Design (AI proposed, I agreed by asking for it):** close both eyes 0.5–1.5 s → the pointer freezes at once, opening clicks there. Shorter = normal blink, ignored. Longer = no click; 2 s still pauses / rests, so pause keeps working. A long close is capped below the pause time, so one close never clicks AND pauses. No dwell while the eyes are shut (one click, not two).
+**Built (AI generated):** `src/input/eyeClick.js` (pure state machine), `src/core/inputEngine.js` (pointer lock + click), `src/input/gestures.js` (`EYES_SHUT`), `src/core/settings.js` (`eyeClickMinMs`, `eyeClickMaxMs`, "Click with" option; hand-gesture setting relabelled "only if you can move a hand a little"), desktop card 😌 + meter (`src/desktop/app.js`, `src/desktop/meters.js`), web step 3 card 😌; the hand-gesture card is removed from web step 3 (still in Settings).
+**Checked by AI:** `npm.cmd test` → 223 passed (new `tests/eyeClick.test.js`: blink ignored, 0.8 s close clicks once, pointer locked, 2 s close pauses without clicking, 10 s of looking around with blinks never clicks, meter/hint). `npm.cmd run build` passes. Web step 3 checked in a browser (pick card → hint explains the move).
+**I still need to check with my camera:** the pointer stays put while my eyes are closed and the click lands there; normal blinking never clicks; 2 s close still pauses.

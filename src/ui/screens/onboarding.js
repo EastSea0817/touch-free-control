@@ -9,6 +9,7 @@ const CLICK_HINTS = {
   wink: 'wink your left eye and hold it until the ring is full (right eye = right click)',
   jawOpen: 'open your mouth for a moment',
   browInnerUp: 'raise your eyebrows for a moment',
+  eyesShut: 'close both eyes for about a second, then open them',
 };
 
 /** "How to press a button" line. No face move is named until the user picks one. */
@@ -57,6 +58,7 @@ export function createOnboarding({ root, app }) {
     const labels = optionLabels(s);
     for (const [id, l] of [['#onb-dwell', labels.dwell], ['#onb-hand', labels.hand]]) {
       const b = root.querySelector(id);
+      if (!b) continue; // hand gestures are only in Settings now (Nohands is for people who cannot use their hands)
       const icon = Object.assign(document.createElement('span'), { className: 'choice-icon', textContent: l.icon });
       icon.setAttribute('aria-hidden', 'true');
       b.replaceChildren(icon, Object.assign(document.createElement('strong'), { textContent: l.title }), Object.assign(document.createElement('span'), { textContent: l.help }));
@@ -76,7 +78,7 @@ export function createOnboarding({ root, app }) {
     app.updateSettings({ dwellEnabled: !app.settings.dwellEnabled });
     render();
   });
-  root.querySelector('#onb-hand').addEventListener('click', async () => {
+  root.querySelector('#onb-hand')?.addEventListener('click', async () => {
     await app.setHandEnabled(!app.settings.handEnabled);
     render();
   });
