@@ -5,6 +5,24 @@
 const FACE_MIN = 0.22;
 const FACE_MAX = 0.75;
 
+const CLICK_HINTS = {
+  wink: 'wink your left eye and hold it until the ring is full (right eye = right click)',
+  jawOpen: 'open your mouth for a moment',
+  browInnerUp: 'raise your eyebrows for a moment',
+};
+
+/** "How to press a button" line. No face move is named until the user picks one. */
+export function howToPressText(s) {
+  const ways = [];
+  if (s.faceClickEnabled) ways.push(CLICK_HINTS[s.faceClickGesture] ?? CLICK_HINTS.wink);
+  if (s.dwellEnabled) ways.push('hold the cursor still on it');
+  if (s.handEnabled) ways.push('make a fist');
+  let text = 'Move the cursor by turning your head.';
+  if (ways.length) text += ` To press a button, ${ways.join(', or ')}.`;
+  if (!s.faceClickEnabled) text += ' You will pick your own face move for clicking (start-up guide step 3, or Settings).';
+  return text;
+}
+
 /** Text for the two extra-option buttons: on/off plus what the option actually does. */
 export function optionLabels(s) {
   return {
@@ -35,7 +53,7 @@ export function createOnboarding({ root, app }) {
 
   function render() {
     const s = app.settings;
-    root.querySelectorAll('[data-gesture]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gesture === s.faceClickGesture)));
+    root.querySelectorAll('[data-gesture]').forEach((b) => b.setAttribute('aria-pressed', String(!!s.faceClickEnabled && b.dataset.gesture === s.faceClickGesture)));
     const labels = optionLabels(s);
     for (const [id, l] of [['#onb-dwell', labels.dwell], ['#onb-hand', labels.hand]]) {
       const b = root.querySelector(id);
@@ -48,7 +66,7 @@ export function createOnboarding({ root, app }) {
   root.querySelectorAll('[data-onb-back]').forEach((b) => b.addEventListener('click', () => show(Math.max(1, step - 1))));
   root.querySelectorAll('[data-gesture]').forEach((b) =>
     b.addEventListener('click', () => {
-      app.updateSettings({ faceClickGesture: b.dataset.gesture });
+      app.updateSettings({ faceClickGesture: b.dataset.gesture, faceClickEnabled: true });
       render();
     }),
   );

@@ -30,7 +30,7 @@ function plainSettings(settings) {
 
 export function buildDebugReport({ version = 'dev', app = 'web', settings, status = {}, env = {}, events = [], now = Date.now() }) {
   const lines = [
-    'Touch-free Control debug info',
+    'Nohands debug info',
     `Version: ${version} (${app})`,
     `Time: ${new Date(now).toISOString()}`,
     `Browser: ${env.userAgent ?? 'unknown'}`,
