@@ -345,3 +345,10 @@ so the centre moved down and the nose looked "higher" → cursor up.
 
 **Checked by AI:** `npm test` → 206 passed (new: gesture map, wheel data, missions order/skip/game timer, one move one job, engine turns smile into right click and pucker into scroll). Screenshots of the click page, missions, bubble game, scroll hunt, web missions.
 **I still need to check on Windows with my camera:** each new move fires and talking does not; scroll in Chrome; practice dot; Start Nohands after practice.
+
+## 2026-12-11 · Windows webcam test + cursor speed (v0.6.0)
+
+**My Windows test (Ben, real webcam, `npm.cmd run desktop`):** face visible; no click move pre-selected; practice dot follows my head; my picked move clicks; talking for ~10 s did not click; Start Nohands after practice → countdown → real mouse follows. Problem: I had to turn my head too far to move the pointer.
+**Fix (AI generated, my decision):** default `cursorSpeed` 0.8 → 1.2 in `src/core/settings.js` (about 1/3 less head turn to reach the screen edge; kinder to a tired neck). A saved profile keeps its own speed, so existing users change it in Settings.
+**Checked by AI:** `npm.cmd test` → 207 passed (new in `tests/lowMovement.test.js`: with the default speed a 0.15 head turn reaches the screen edge, at the old 0.8 it does not). `npm.cmd run build` passes.
+**I still need to check:** Settings → Cursor speed 1.2× feels right on my webcam; scroll move in Chrome (not tested yet).

@@ -8,7 +8,10 @@ export const MEDIAPIPE_VERSION = '1.1.1'; // keep in sync with package.json
 
 export const DEFAULT_SETTINGS = Object.freeze({
   // Cursor
-  cursorSpeed: 0.8, // 1 = full speed; lower = turn the head more for the same movement
+  // 1 = full speed; lower = turn the head more for the same movement.
+  // 1.2 after the Windows webcam test (2026-12-10): at 0.8 I had to turn my head
+  // too far. Smaller head turns are kinder to a tired neck.
+  cursorSpeed: 1.2,
   smoothing: 0.5, // 0 = raw/fast, 1 = very smooth/slow (maps to One Euro min cutoff)
   // Dwell click (fallback)
   dwellEnabled: true,
