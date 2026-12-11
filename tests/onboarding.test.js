@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cameraCheck, optionLabels } from '../src/ui/screens/onboarding.js';
+import { cameraCheck, optionLabels, howToPressText } from '../src/ui/screens/onboarding.js';
 
 const frame = (faceWidth, nose = { x: 0.5, y: 0.5 }) => ({ face: { pose: { yaw: 0, pitch: 0, faceWidth }, landmarks: { 1: nose } } });
 
@@ -29,5 +29,21 @@ describe('extra option labels', () => {
     const on = optionLabels({ dwellEnabled: true, handEnabled: true });
     expect(on.hand).toMatchObject({ on: true, title: 'Hand gestures: on' });
     expect(on.dwell.on).toBe(true);
+  });
+});
+
+// Web review 2026-12-11: the welcome text named "open your mouth" before the user picked any move.
+describe('how-to-press hint', () => {
+  const base = { faceClickGesture: 'jawOpen', dwellEnabled: true, handEnabled: false };
+  it('names no face move until the user picks one', () => {
+    const t = howToPressText({ ...base, faceClickEnabled: false });
+    expect(t).not.toMatch(/mouth|eyebrow|wink/i);
+    expect(t).toMatch(/hold the cursor still/);
+    expect(t).toMatch(/pick your own face move/);
+  });
+  it('names the picked move once one is chosen', () => {
+    const t = howToPressText({ ...base, faceClickGesture: 'browInnerUp', faceClickEnabled: true });
+    expect(t).toMatch(/raise your eyebrows/);
+    expect(t).not.toMatch(/pick your own/);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_SETTINGS, SETTING_SPECS, stepSetting, formatSetting, mergeSettings } from '../src/core/settings.js';
+import { DEFAULT_SETTINGS, SETTING_SPECS, stepSetting, formatSetting, mergeSettings, applySettingsPatch } from '../src/core/settings.js';
 
 describe('settings steps (used by the − / + buttons)', () => {
   it('every spec points at a real setting', () => {
@@ -56,5 +56,15 @@ describe('settings steps (used by the − / + buttons)', () => {
 
   it('mergeSettings keeps defaults for missing or wrongly typed values', () => {
     expect(mergeSettings({ dwellMs: 900, sound: 'yes' })).toEqual({ ...DEFAULT_SETTINGS, dwellMs: 900 });
+  });
+});
+
+describe('applySettingsPatch', () => {
+  it('picking a click move turns the face click on', () => {
+    const s = applySettingsPatch({ ...DEFAULT_SETTINGS, faceClickEnabled: false }, { faceClickGesture: 'browInnerUp' });
+    expect(s).toMatchObject({ faceClickGesture: 'browInnerUp', faceClickEnabled: true });
+  });
+  it('other changes leave the face click as it was', () => {
+    expect(applySettingsPatch({ ...DEFAULT_SETTINGS, faceClickEnabled: false }, { dwellMs: 1400 }).faceClickEnabled).toBe(false);
   });
 });

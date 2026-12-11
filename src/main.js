@@ -6,7 +6,7 @@ import { startCamera } from './vision/camera.js';
 import { createInputEngine } from './core/inputEngine.js';
 import { STATE } from './core/inputController.js';
 import { loadProfile, saveProfile, clearProfile } from './data/profileStore.js';
-import { DEFAULT_SETTINGS } from './core/settings.js';
+import { DEFAULT_SETTINGS, applySettingsPatch } from './core/settings.js';
 import { createCalibration } from './input/calibration.js';
 import { createHoldDetector, eyesClosedValue } from './input/faceClick.js';
 import { landmarkToCoverPixel } from './input/screenMapping.js';
@@ -14,7 +14,7 @@ import { createCursorOverlay } from './ui/cursorOverlay.js';
 import { createDetectionIndicator } from './ui/detectionIndicator.js';
 import { createFeedback } from './ui/feedback.js';
 import { createPracticeScreen } from './ui/screens/practice.js';
-import { createOnboarding } from './ui/screens/onboarding.js';
+import { createOnboarding, howToPressText } from './ui/screens/onboarding.js';
 import { createNewsScreen } from './ui/screens/news.js';
 import { createFormScreen } from './ui/screens/form.js';
 import { createSettingsScreen } from './ui/screens/settings.js';
@@ -35,9 +35,10 @@ const SOURCE_NAMES = { face: 'a facial gesture', wink: 'a left wink', dwell: 'dw
 // ---------- state ----------
 const profile = loadProfile();
 let settings = profile.settings;
-// The web try-out starts with mouth-open click (the main click in Nohands).
-// Someone who already chose a click style in the start-up guide keeps theirs.
-if (!profile.onboarded) settings = { ...settings, faceClickGesture: 'jawOpen' };
+// No face move is the default click: a new visitor clicks by holding still
+// (dwell) until they pick their own move in the start-up guide (step 3).
+// Someone who already finished the guide keeps their choice.
+if (!profile.onboarded) settings = { ...settings, faceClickEnabled: false };
 let started = false;
 let tracker = null;
 let handTracker = null;
@@ -558,11 +559,7 @@ const GESTURES = {
 };
 
 function updateHints() {
-  const g = GESTURES[settings.faceClickGesture] ?? GESTURES.wink;
-  const ways = [g.hint];
-  if (settings.dwellEnabled) ways.push('hold the cursor still on it');
-  if (settings.handEnabled) ways.push('make a fist');
-  const text = `Move the cursor by turning your head. To press a button, ${ways.join(', or ')}.`;
+  const text = howToPressText(settings);
   document.querySelectorAll('.how-to-press').forEach((el) => (el.textContent = text));
 }
 
@@ -589,7 +586,7 @@ const app = {
   },
   updateSettings(patch) {
     if (Object.keys(patch).length) debugLog.add('settings', Object.entries(patch).map(([k, v]) => `${k}=${v}`).join(' '));
-    settings = { ...settings, ...patch };
+    settings = applySettingsPatch(settings, patch);
     engine.configure(settings);
     feedback.setMuted(!settings.sound);
     coach.configure(coachOpts(settings));

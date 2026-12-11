@@ -358,3 +358,13 @@ so the centre moved down and the nose looked "higher" → cursor up.
 **My finding (Ben, live web link):** the setup step shows "Hand gestures: on/off" but never says what a hand gesture is.
 **Fix (AI generated):** `src/ui/screens/onboarding.js` (`optionLabels`) + `index.html`: the Dwell and Hand buttons now show a second line: "Keep the cursor still on a button for a moment (about 1 s) to click it." / "For people who can move a hand a little: show a fist to click, hold an open palm to pause." They also report on/off with `aria-pressed`.
 **Checked by AI:** `npm.cmd test` → 208 passed (new test in `tests/onboarding.test.js`); `npm.cmd run build` passes; screenshot of the setup step in the browser.
+
+## 2026-12-11 · Web: no default click move + name "Nohands"
+
+**My rule (Ben):** no face move is the default click; the user picks it. The web try-out still started every new visitor on "open mouth" and showed "Touch-free Control" at the top.
+**Fix (AI generated):**
+- `src/main.js`: a new visitor starts with face click OFF (dwell still works, so every screen is usable). It turns on when they pick a move in step 3 or in Settings → "Click with" (`applySettingsPatch` in `src/core/settings.js`).
+- `src/ui/screens/onboarding.js` (`howToPressText`): the hint names no face move until one is picked; step 3 shows nothing pre-selected.
+- `index.html`, `src/core/debugLog.js`: visible name "Touch-free Control" → "Nohands".
+**Checked by AI:** `npm.cmd test` → 212 passed (new tests in `tests/onboarding.test.js`, `tests/settings.test.js`); `npm.cmd run build` passes; in the browser as a new visitor: title/header "Nohands", hint names no move, no click card pre-selected.
+**I still need to check:** on the live link, pick a move in step 3 and click with it.

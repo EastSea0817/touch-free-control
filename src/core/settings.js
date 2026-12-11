@@ -150,3 +150,13 @@ export function formatSetting(spec, value) {
   const v = spec.scale ? value / spec.scale : value;
   return `${v.toFixed(spec.digits ?? 2)}${spec.unit ? ' ' + spec.unit : ''}`;
 }
+
+/**
+ * Apply a settings change. Picking a click move ("Click with") also turns the
+ * face click on: on the web a new visitor starts with it off until they pick.
+ */
+export function applySettingsPatch(settings, patch) {
+  const next = { ...settings, ...patch };
+  if ('faceClickGesture' in patch && patch.faceClickGesture) next.faceClickEnabled = true;
+  return next;
+}
