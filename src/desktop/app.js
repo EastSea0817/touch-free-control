@@ -19,7 +19,8 @@ import { createSessionRecorder, addSession, describeSessions, diagnose, predictR
 import { loadStats, saveStats, clearStats } from '../data/statsStore.js';
 import { createRestCoach } from '../core/restCoach.js';
 import { restView, neckLabel, sameView } from './restView.js';
-import { stepLabel, nextStep, shouldAutoStart, launchSettings, START_COUNTDOWN_S } from './firstRun.js';
+import { createPractice, shouldPractice, targetAt } from './practice.js';
+import { stepLabel, nextStep, shouldAutoStart, launchSettings, clickChoiceMade, START_COUNTDOWN_S } from './firstRun.js';
 
 const $ = (s) => document.querySelector(s);
 const desktop = window.desktop ?? null; // null when opened in a normal browser (tests)
@@ -33,6 +34,11 @@ let onboarded = profile.onboarded;
 let settings = launchSettings({ ...profile.settings, ...DESKTOP_DEFAULTS }, onboarded);
 let range = profile.range;
 let guideSeen = onboarded;
+const PRACTICE_KEY = 'nohands.practiceDone.v1';
+let practiceDone = (() => { try { return localStorage.getItem(PRACTICE_KEY) === '1'; } catch { return false; } })();
+const practice = createPractice();
+let practicing = false; // practice dot follows the head; the real mouse stays normal
+let clickPicked = false; // a new user must pick a click move themselves
 
 let screenInfo = { x: 0, y: 0, width: 1920, height: 1080 };
 let tracker = null;
@@ -167,6 +173,8 @@ function loop() {
     recorder?.frame({ face: !!face, cursor: r.cursor });
     if (g.move && desktop) desktop.moveMouse(g.move.x + screenInfo.x, g.move.y + screenInfo.y);
     apply(r.actions, g.clickAt);
+  } else if (practicing && page === 'practice') {
+    stepPractice(r);
   } else {
     apply(r.actions.filter((a) => a.type !== 'click'));
   }
@@ -275,6 +283,7 @@ function renderStepMarks() {
 let countdownTimer = null;
 function startNohands() {
   if (controlling || countdownTimer || !engine) return;
+  if (shouldPractice(practiceDone)) return openPractice();
   const el = $('#countdown');
   let n = START_COUNTDOWN_S;
   const tick = () => {
@@ -330,6 +339,8 @@ function go(name) {
   if (name === 'camera') $('#next-camera').disabled = !envOk;
   if (name === 'range') $('#range-status').textContent = range ? 'I have a saved range. Start again to replace it.' : '';
   if (name === 'click') renderGestureChoice();
+  if (name !== 'practice') practicing = false;
+  if (name === 'practice') renderPractice();
   if (name === 'guide') {
     guideSeen = true;
     renderStepMarks();
@@ -451,12 +462,15 @@ function stepCalibration(face, t) {
 
 // ---------- gesture choice and meters ----------
 function renderGestureChoice() {
+  const chosen = clickChoiceMade(onboarded, clickPicked);
   document.querySelectorAll('#gesture-choice [data-g]').forEach((b) => {
-    const sel = b.dataset.g === settings.faceClickGesture;
+    const sel = chosen && b.dataset.g === settings.faceClickGesture;
     b.classList.toggle('sel', sel);
     b.setAttribute('aria-pressed', String(sel));
   });
-  $('#gesture-help').textContent = GESTURE_HELP[settings.faceClickGesture];
+  $('#gesture-help').textContent = chosen ? GESTURE_HELP[settings.faceClickGesture] : 'Pick a move above to try it.';
+  $('#meters').classList.toggle('hidden', !chosen);
+  $('#next-click').disabled = !chosen;
 }
 
 function renderMeters(blendshapes) {
@@ -560,7 +574,117 @@ function setSettings(next) {
   save();
 }
 
+// ---------- practice tutorial ----------
+// The head moves a dot inside the practice box only. The normal mouse keeps
+// working the whole time; nothing outside the box is moved or clicked.
+function openPractice() {
+  practice.reset();
+  practicing = true;
+  go('practice');
+}
+
+function finishPractice() {
+  practiceDone = true;
+  practicing = false;
+  try { localStorage.setItem(PRACTICE_KEY, '1'); } catch { /* private mode */ }
+}
+
+function stepPractice(r) {
+  const before = practice.view();
+  if (before.done) return;
+  const arena = $('#practice-arena');
+  const w = arena.clientWidth || 1;
+  const h = arena.clientHeight || 1;
+  const nx = Math.min(1, Math.max(0, r.cursor.x / screenInfo.width));
+  const ny = Math.min(1, Math.max(0, r.cursor.y / screenInfo.height));
+  const dot = $('#practice-dot');
+  if (dot) {
+    dot.style.left = `${nx * 100}%`;
+    dot.style.top = `${ny * 100}%`;
+  }
+  const paused = r.state === STATE.PAUSED;
+  let changed = practice.observePause(paused);
+  const step = before.step;
+  const i = targetAt(step, nx, ny, w, h);
+  if (step.kind === 'hover' && i >= 0 && !before.hits.includes(i)) {
+    practice.hit(i, 'hover');
+    feedback.beep('confirm');
+    changed = true;
+  }
+  for (const a of r.actions) {
+    if (a.type === 'click' && step.kind === 'click') {
+      feedback.beep('click');
+      if (i >= 0) practice.hit(i, 'click');
+      changed = true;
+    } else if (a.type === 'paused' || a.type === 'resumed' || a.type === 'state') {
+      apply([a]);
+    }
+  }
+  const now = practice.view();
+  if (changed || now.waitingForResume !== before.waitingForResume) renderPractice();
+}
+
+function renderPractice() {
+  const v = practice.view();
+  $('#practice-label').textContent = v.label;
+  $('#practice-dots').textContent = Array.from({ length: v.total }, (_, i) => (i < v.index ? '●' : i === v.index ? '◉' : '○')).join(' ');
+  const arena = $('#practice-arena');
+  const go2 = $('#practice-start');
+  const skip = $('#practice-skip');
+  if (!practicing && !v.done) {
+    $('#practice-title').textContent = 'Practice';
+    $('#practice-text').textContent = 'A short warm-up before Nohands moves your real mouse. Your normal mouse keeps working.';
+    arena.innerHTML = '<div class="p-center"><div><b>🙂 Warm up first</b>4 short steps: look around, big clicks, small clicks, rest.</div></div>';
+    go2.textContent = 'Begin practice';
+    go2.classList.remove('hidden');
+    skip.textContent = 'Skip';
+    return;
+  }
+  if (v.done) {
+    if (practicing) finishPractice();
+    $('#practice-title').textContent = 'You are ready';
+    $('#practice-text').textContent = 'Now Nohands can move your real mouse in every app. Press Start Nohands when you are ready: you get a 3-second countdown first.';
+    arena.innerHTML = '<div class="p-center"><div><b>🎉 Well done</b>Your normal mouse still works until you press Start Nohands.</div></div>';
+    go2.textContent = 'Start Nohands';
+    go2.classList.remove('hidden');
+    skip.textContent = 'Not now';
+    return;
+  }
+  go2.classList.add('hidden');
+  skip.textContent = 'Skip practice';
+  const s = v.step;
+  $('#practice-title').textContent = s.title;
+  $('#practice-text').textContent = `${s.text} Your normal mouse keeps working; only the dot in this box follows your head.`;
+  if (s.kind === 'pause') {
+    arena.innerHTML = `<div class="p-center"><div><b>${v.waitingForResume ? '😌 Resting…' : '😌 Close your eyes'}</b>${
+      v.waitingForResume ? 'Nice. Close your eyes again to go on.' : 'Close both eyes for 2 seconds.'}</div></div>`;
+    return;
+  }
+  arena.innerHTML =
+    s.spots
+      .map(([x, y], i) => `<span class="p-target ${s.size}${v.hits.includes(i) ? ' hit' : ''}" style="left:${x}%;top:${y}%">${
+        v.hits.includes(i) ? '✓' : s.kind === 'hover' ? '★' : i + 1}</span>`)
+      .join('') + '<span class="p-dot" id="practice-dot" aria-hidden="true"></span>';
+}
+
+function bindPractice() {
+  $('#practice-start').onclick = () => {
+    const v = practice.view();
+    if (v.done) {
+      finishPractice();
+      startNohands();
+    } else openPractice();
+  };
+  $('#practice-skip').onclick = () => {
+    const wasDone = practice.view().done;
+    finishPractice();
+    if (wasDone) return go('home');
+    startNohands(); // skipped: straight to the 3-second countdown
+  };
+}
+
 function bindUi() {
+  bindPractice();
   $('#btn-begin').onclick = () => go('guide');
   $('#next-guide').onclick = () => go(nextStep('guide'));
   $('#btn-start').onclick = () => toggleControl();
@@ -595,6 +719,7 @@ function bindUi() {
   document.addEventListener('click', (e) => {
     const g = e.target.closest('[data-g]');
     if (g) {
+      clickPicked = true;
       setSettings({ faceClickGesture: g.dataset.g });
       renderGestureChoice();
       return;

@@ -52,6 +52,7 @@
           <button data-page="speed"><svg><use href="#i-cursor" /></svg><span>Speed &amp; start</span><i class="step-mark" data-for="speed"></i></button>
           <div class="nav-label">Settings</div>
           <button data-page="cursor"><svg><use href="#i-cursor" /></svg><span>Cursor &amp; timing</span></button>
+          <button data-page="practice"><svg><use href="#i-cursor" /></svg><span>Practice</span></button>
           <button data-page="rest"><svg><use href="#i-rest" /></svg><span>Neck rest</span></button>
           <button data-page="insights"><svg><use href="#i-chart" /></svg><span>My insights</span></button>
           <button data-page="help"><svg><use href="#i-help" /></svg><span>Shortcuts &amp; help</span></button>
@@ -75,6 +76,7 @@
           </div>
         </header>
         <p id="flash" class="flash hidden" role="status"></p>
+        <p class="countdown hidden" id="countdown" role="status" aria-live="assertive"></p>
         <div id="error" class="error hidden"></div>
 
         <!-- Home -->
@@ -82,7 +84,7 @@
           <div class="hero">
             <div class="hero-text">
               <h1>Control your computer with your face</h1>
-              <p class="lead">Small head turns move the pointer, and an open mouth clicks. Prefer a wink or raised eyebrows? Change it in Click gestures. Everything runs on this computer; the camera image is never saved or sent.</p>
+              <p class="lead">Small head turns move the pointer. You choose how to click: open your mouth, raise your eyebrows or wink. Everything runs on this computer; the camera image is never saved or sent.</p>
               <p class="disclaimer">A student research prototype. Not a medical device.</p>
               <div class="hero-actions">
                 <button class="btn primary" id="btn-begin">Begin setup</button>
@@ -103,11 +105,12 @@
               <li>
                 <svg class="legend-face" viewBox="0 0 64 64" aria-hidden="true">
                   <circle cx="32" cy="32" r="18" class="lf-head" />
-                  <circle cx="25" cy="27" r="2.6" class="lf-fill" /><circle cx="39" cy="27" r="2.6" class="lf-fill" />
-                  <ellipse cx="32" cy="40" rx="4.5" ry="6" class="lf-line" />
+                  <path d="M21 21q4-4 8 0M35 21q4-4 8 0" class="lf-line" />
+                  <circle cx="25" cy="29" r="2.6" class="lf-fill" /><circle cx="39" cy="29" r="2.6" class="lf-fill" />
+                  <ellipse cx="32" cy="40" rx="3.5" ry="4.5" class="lf-line" />
                   <path d="M50 14l5-5M53 22h7M44 10V3" class="lf-cue-line" />
                 </svg>
-                <span><b>Open your mouth</b><small>clicks</small></span>
+                <span><b>Pick your click</b><small>open mouth, raise eyebrows or wink</small></span>
               </li>
               <li>
                 <svg class="legend-face" viewBox="0 0 64 64" aria-hidden="true">
@@ -199,12 +202,12 @@
           <header class="page-head">
             <span class="step-no"></span>
             <h2>Click gestures</h2>
-            <p>Choose how you click, then try it. The bar turns green when your gesture passes the line. Use − and + so a real click passes and talking or blinking does not.</p>
+            <p>How do you want to click? Pick the move that is easiest for you; you can change it any time. Then try it: the bar turns green when your move passes the line. Use − and + so a real click passes and talking or blinking does not.</p>
           </header>
           <div class="gestures" id="gesture-choice">
-            <button class="gesture" data-g="wink"><span class="g-icon"><svg><use href="#i-eye" /></svg></span><b>Wink</b><small>Left eye = left click, right eye = right click</small></button>
             <button class="gesture" data-g="jawOpen"><span class="g-icon"><svg><use href="#i-mouth" /></svg></span><b>Open mouth</b><small>Hold your mouth open briefly</small></button>
             <button class="gesture" data-g="browInnerUp"><span class="g-icon"><svg><use href="#i-brow" /></svg></span><b>Raise eyebrows</b><small>Hold your eyebrows up briefly</small></button>
+            <button class="gesture" data-g="wink"><span class="g-icon"><svg><use href="#i-eye" /></svg></span><b>Wink</b><small>Left eye = left click, right eye = right click</small></button>
           </div>
           <div class="panel">
             <div class="panel-head"><b>Gesture size</b><span class="muted" id="gesture-help"></span></div>
@@ -222,7 +225,7 @@
           </header>
           <div class="guide-grid">
             <div class="guide-card"><span class="g-icon"><svg><use href="#i-cursor" /></svg></span><b>Move</b><small>Turn your head. The mouse pointer follows.</small></div>
-            <div class="guide-card"><span class="g-icon"><svg><use href="#i-mouth" /></svg></span><b>Click</b><small>Open your mouth briefly. Talking does not click.</small></div>
+            <div class="guide-card"><span class="g-icon"><svg><use href="#i-mouth" /></svg></span><b>Click</b><small>You pick the move: open mouth, raise eyebrows or wink. Talking does not click.</small></div>
             <div class="guide-card"><span class="g-icon"><svg><use href="#i-eye" /></svg></span><b>Pause</b><small>Close both eyes for 2 s. Again to continue.</small></div>
             <div class="guide-card"><span class="g-icon"><svg><use href="#i-home" /></svg></span><b>Stop</b><small>Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>P</kbd>, or turn off the Mouse control switch.</small></div>
           </div>
@@ -245,7 +248,21 @@
             </div>
             <button class="btn primary big" id="btn-start-nohands">Start Nohands</button>
           </div>
-          <p class="countdown hidden" id="countdown" role="status" aria-live="assertive"></p>
+        </section>
+
+        <!-- Practice tutorial: opens when you press Start Nohands, until done once -->
+        <section class="page" data-page="practice">
+          <header class="page-head">
+            <span class="step-no" id="practice-label"></span>
+            <h2 id="practice-title">Practice</h2>
+            <p id="practice-text"></p>
+          </header>
+          <div class="practice-arena" id="practice-arena" aria-live="polite"></div>
+          <div class="page-actions">
+            <span class="muted" id="practice-dots"></span>
+            <button class="btn primary hidden" id="practice-start">Start Nohands</button>
+            <button class="btn tonal" id="practice-skip">Skip practice</button>
+          </div>
         </section>
 
         <!-- Cursor -->
