@@ -44,6 +44,14 @@ describe('headPoseFromLandmarks', () => {
     expect(near.pitch).toBeCloseTo(far.pitch, 6);
   });
 
+  it('opening the mouth (chin drops) does not move the cursor up', () => {
+    const closed = fakeFace();
+    const open = fakeFace();
+    open[LM.CHIN] = { x: 0.5, y: 0.5 + 0.14 + 0.05, z: 0 }; // jaw drops 0.05
+    expect(headPoseFromLandmarks(open, 1).pitch).toBeCloseTo(headPoseFromLandmarks(closed, 1).pitch, 6);
+    expect(headPoseFromLandmarks(open, 1).yaw).toBeCloseTo(headPoseFromLandmarks(closed, 1).yaw, 6);
+  });
+
   it('returns null without enough landmarks', () => {
     expect(headPoseFromLandmarks([], 1)).toBeNull();
   });

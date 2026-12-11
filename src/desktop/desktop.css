@@ -138,14 +138,27 @@ kbd {
 
 /* ---------- home ---------- */
 .hero {
-  display: grid; grid-template-columns: 1fr 260px; gap: 28px; align-items: center; padding: 32px 36px;
+  display: grid; grid-template-columns: 1fr 300px; gap: 28px; align-items: center; padding: 32px 36px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 24px; box-shadow: var(--shadow);
 }
 .hero h1 { margin: 0 0 8px; font-size: 30px; line-height: 38px; letter-spacing: -.02em; font-weight: 700; }
 .lead { margin: 0 0 10px; font-size: 16px; color: var(--muted); }
 .disclaimer { margin: 0 0 22px; font-size: 13px; color: var(--muted); }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.hero-art { width: 100%; height: auto; }
+.hero-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.hero-legend li {
+  display: flex; align-items: center; gap: 14px; padding: 10px 14px;
+  background: color-mix(in srgb, var(--tonal) 45%, var(--surface)); border-radius: 16px;
+}
+.hero-legend span { display: flex; flex-direction: column; line-height: 22px; }
+.hero-legend b { font-size: 16px; font-weight: 600; }
+.hero-legend small { font-size: 14px; color: var(--muted); }
+.legend-face { width: 56px; height: 56px; flex: none; }
+.lf-head { fill: var(--surface); stroke: var(--accent); stroke-width: 3.5; }
+.lf-fill { fill: var(--accent); }
+.lf-line { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; }
+.lf-cue { fill: var(--butter); }
+.lf-cue-line { fill: none; stroke: var(--butter); stroke-width: 3.5; stroke-linecap: round; }
 .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 18px; }
 .tile {
   display: flex; align-items: center; gap: 16px; min-height: 88px; padding: 16px 18px; text-align: left; cursor: pointer;
@@ -194,7 +207,7 @@ kbd {
 .range-art p { margin: 0; min-height: 1.5em; }
 
 /* ---------- click gestures ---------- */
-.gestures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+.gestures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
 .gesture {
   display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 64px; padding: 16px; text-align: left; cursor: pointer;
   background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); transition: border-color .15s, background .15s;
@@ -267,7 +280,8 @@ kbd {
   .nav .step-mark { position: absolute; top: 4px; right: 6px; width: 18px; height: 18px; }
   .main { padding: 32px 24px; }
   .hero { grid-template-columns: 1fr; }
-  .hero-art { display: none; }
+  .hero-legend { grid-template-columns: repeat(3, 1fr); }
+  .hero-legend li { flex-direction: column; text-align: center; }
   .camera-layout, .gestures, .tiles { grid-template-columns: 1fr; }
   .topbar { margin: -32px -24px 24px; padding: 12px 24px; top: -32px; }
   .flash { left: calc(104px + (100vw - 104px) / 2); }
@@ -331,3 +345,23 @@ kbd {
 }
 @media (max-width: 900px) { .guide-grid { grid-template-columns: 1fr; } .start-card { flex-direction: column; align-items: stretch; } }
 .countdown small { display: block; margin-top: 12px; font-size: 18px; font-weight: 500; color: var(--muted); }
+
+/* Practice missions: the head dot inside the mission box */
+.p-dot {
+  position: absolute; width: 22px; height: 22px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: var(--accent); border: 3px solid var(--accent-text); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent);
+  pointer-events: none; z-index: 5; left: 50%; top: 50%;
+}
+/* Gesture cards + Gameface-style extra actions */
+.g-emoji { font-size: 30px; line-height: 1; margin-bottom: 6px; }
+.extra-panel { margin-top: 16px; padding-bottom: 14px; }
+.x-row { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--border); }
+.x-row:first-child { border-top: 0; }
+.x-row > b { font-size: 16px; padding-top: 8px; }
+.x-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.x-chip { border: 2px solid var(--border); background: var(--surface); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; color: inherit; }
+.x-chip.sel { border-color: var(--accent); background: var(--tonal); color: var(--tonal-text); font-weight: 700; }
+.x-chip:disabled { opacity: .35; cursor: not-allowed; }
+.x-meter { grid-column: 2; height: 10px; border-radius: 6px; background: var(--border); position: relative; overflow: hidden; }
+.x-meter .fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); width: 0; }
+.x-meter.pass .fill { background: #2e9e5b; }

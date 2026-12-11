@@ -35,6 +35,20 @@ describe('low-movement mode', () => {
     expect(motionSettings(DEFAULT_SETTINGS)).toEqual({ cursorSpeed: DEFAULT_SETTINGS.cursorSpeed, smoothing: DEFAULT_SETTINGS.smoothing, dwellRadiusPx: DEFAULT_SETTINGS.dwellRadiusPx });
   });
 
+  // Windows webcam test 2026-12-10: at speed 0.8 I had to turn my head too far.
+  it('default speed reaches the screen edge with a smaller head turn than before (0.8)', () => {
+    expect(DEFAULT_SETTINGS.cursorSpeed).toBeGreaterThan(0.8);
+    const edgeAt = (cursorSpeed) => {
+      const engine = createInputEngine({ settings: { ...DEFAULT_SETTINGS, smoothing: 0, cursorSpeed }, screen, hitTest: noHit });
+      let out;
+      for (let t = 0; t < 1000; t += 33) out = engine.process({ t, face: { pose: { yaw: 0, pitch: 0 }, blendshapes: {} }, hand: null });
+      for (let t = 1000; t < 4000; t += 33) out = engine.process({ t, face: { pose: { yaw: 0.15, pitch: 0 }, blendshapes: {} }, hand: null });
+      return out.cursor.x;
+    };
+    expect(edgeAt(DEFAULT_SETTINGS.cursorSpeed)).toBeGreaterThanOrEqual(screen.width - 2);
+    expect(edgeAt(0.8)).toBeLessThan(screen.width - 50);
+  });
+
   it('can be switched on while running (configure)', () => {
     const engine = createInputEngine({ settings: { ...DEFAULT_SETTINGS, smoothing: 0 }, screen, hitTest: noHit });
     for (let t = 0; t < 1000; t += 33) engine.process({ t, face: { pose: { yaw: 0, pitch: 0 }, blendshapes: {} }, hand: null });

@@ -73,4 +73,22 @@ function click(button = 'left') {
   return true;
 }
 
-module.exports = { move, click, toAbsolute, supported: isWindows };
+const WHEEL = 0x0800;
+const WHEEL_DELTA = 120;
+
+/** Mouse wheel. dir = +1 scroll down, -1 scroll up. notches = clicks of the wheel. */
+function wheelData(dir, notches = 3) {
+  // Windows: positive = away from the user (up). Down = negative, sent as uint32.
+  return (-Math.sign(dir) * WHEEL_DELTA * notches) >>> 0;
+}
+
+function scroll(dir, notches = 3) {
+  if (!api) {
+    console.log(`[mouse] scroll ${dir > 0 ? 'down' : 'up'} (not Windows, ignored)`);
+    return false;
+  }
+  api.mouse_event(WHEEL, 0, 0, wheelData(dir, notches), 0);
+  return true;
+}
+
+module.exports = { move, click, scroll, wheelData, toAbsolute, supported: isWindows };

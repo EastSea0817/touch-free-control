@@ -8,6 +8,14 @@
 
 import { mirrorX, aspectDistance } from './screenMapping.js';
 
+// Face width is ~1.3x smaller than the forehead-chin height the old pitch was
+// divided by, so this keeps pitch numbers in the same range as before.
+const PITCH_SCALE = 1.3;
+
+// Bumped when the pose formula changes: a head range saved with an older
+// formula no longer fits and must be calibrated again.
+export const POSE_VERSION = 2;
+
 export const LM = Object.freeze({
   NOSE_TIP: 1,
   FOREHEAD: 10,
@@ -33,14 +41,17 @@ export function headPoseFromLandmarks(landmarks, aspect) {
   const chin = m(LM.CHIN);
 
   const faceWidth = Math.hypot(right.x - left.x, right.y - left.y);
-  const faceHeight = Math.hypot(chin.x - top.x, chin.y - top.y);
-  if (faceWidth < 1e-6 || faceHeight < 1e-6) return null;
+  if (faceWidth < 1e-6 || !top || !chin) return null;
 
+  // Pitch must NOT use the chin: opening the mouth drops the chin, which moved
+  // the old face centre down and pushed the cursor up (bug found by Ben,
+  // 2026-12-08, while clicking with an open mouth). The cheek line (234/454)
+  // and the face width do not move with the jaw.
   const cx = (left.x + right.x) / 2;
-  const cy = (top.y + chin.y) / 2;
+  const cy = (left.y + right.y) / 2;
   return {
     yaw: (nose.x - cx) / faceWidth,
-    pitch: (cy - nose.y) / faceHeight,
+    pitch: (cy - nose.y) / (faceWidth * PITCH_SCALE),
     faceWidth: aspectDistance(landmarks[LM.FACE_LEFT], landmarks[LM.FACE_RIGHT], aspect),
   };
 }

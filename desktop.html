@@ -52,6 +52,7 @@
           <button data-page="speed"><svg><use href="#i-cursor" /></svg><span>Speed &amp; start</span><i class="step-mark" data-for="speed"></i></button>
           <div class="nav-label">Settings</div>
           <button data-page="cursor"><svg><use href="#i-cursor" /></svg><span>Cursor &amp; timing</span></button>
+          <button data-page="practice"><svg><use href="#i-cursor" /></svg><span>Practice</span></button>
           <button data-page="rest"><svg><use href="#i-rest" /></svg><span>Neck rest</span></button>
           <button data-page="insights"><svg><use href="#i-chart" /></svg><span>My insights</span></button>
           <button data-page="help"><svg><use href="#i-help" /></svg><span>Shortcuts &amp; help</span></button>
@@ -75,6 +76,7 @@
           </div>
         </header>
         <p id="flash" class="flash hidden" role="status"></p>
+        <p class="countdown hidden" id="countdown" role="status" aria-live="assertive"></p>
         <div id="error" class="error hidden"></div>
 
         <!-- Home -->
@@ -82,7 +84,7 @@
           <div class="hero">
             <div class="hero-text">
               <h1>Control your computer with your face</h1>
-              <p class="lead">Move the mouse by turning your head. Click by opening your mouth (or a wink, or raised eyebrows). Everything runs on this computer; the camera image is never saved or sent.</p>
+              <p class="lead">Small head turns move the pointer. You choose how to click: open your mouth, raise your eyebrows or wink. Everything runs on this computer; the camera image is never saved or sent.</p>
               <p class="disclaimer">A student research prototype. Not a medical device.</p>
               <div class="hero-actions">
                 <button class="btn primary" id="btn-begin">Begin setup</button>
@@ -90,22 +92,36 @@
                 <button class="btn primary hidden" id="btn-start">Start mouse control</button>
               </div>
             </div>
-            <svg class="hero-art" viewBox="0 0 320 220" aria-hidden="true">
-              <rect x="150" y="38" width="160" height="112" rx="10" fill="var(--art-soft)" stroke="var(--art-line)" stroke-width="4" />
-              <rect x="164" y="52" width="58" height="34" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="3" />
-              <rect x="232" y="52" width="64" height="34" rx="4" fill="var(--surface)" />
-              <rect x="164" y="96" width="58" height="40" rx="4" fill="var(--surface)" />
-              <rect x="232" y="96" width="64" height="40" rx="4" fill="var(--surface)" />
-              <rect x="205" y="150" width="50" height="8" rx="3" fill="var(--art-line)" />
-              <path d="M200 70 l0 22 l6 -6 l5 10 l4 -2 l-5 -10 l8 0 z" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5" />
-              <path d="M44 66c6-8 18-8 24 0M92 66c6-8 18-8 24 0" stroke="var(--accent)" stroke-width="6" fill="none" stroke-linecap="round" />
-              <circle cx="56" cy="80" r="6" fill="var(--accent)" />
-              <path d="M98 80h16" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" />
-              <path d="M80 86l-6 18h10" stroke="var(--accent)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M58 124c12 10 32 10 44 0" stroke="var(--accent)" stroke-width="6" fill="none" stroke-linecap="round" />
-              <path d="M134 46c10 22 10 80-20 110" stroke="var(--accent)" stroke-width="6" fill="none" stroke-linecap="round" />
-              <path d="M126 98h14" stroke="var(--art-line)" stroke-width="3" stroke-dasharray="3 4" />
-            </svg>
+            <ul class="hero-legend" aria-label="Three face moves">
+              <li>
+                <svg class="legend-face" viewBox="0 0 64 64" aria-hidden="true">
+                  <circle cx="32" cy="32" r="18" class="lf-head" />
+                  <circle cx="25" cy="29" r="2.6" class="lf-fill" /><circle cx="39" cy="29" r="2.6" class="lf-fill" />
+                  <path d="M26 39h12" class="lf-line" />
+                  <path d="M2 32l8-7v14zM62 32l-8-7v14z" class="lf-cue" />
+                </svg>
+                <span><b>Turn your head</b><small>moves the pointer</small></span>
+              </li>
+              <li>
+                <svg class="legend-face" viewBox="0 0 64 64" aria-hidden="true">
+                  <circle cx="32" cy="32" r="18" class="lf-head" />
+                  <path d="M21 21q4-4 8 0M35 21q4-4 8 0" class="lf-line" />
+                  <circle cx="25" cy="29" r="2.6" class="lf-fill" /><circle cx="39" cy="29" r="2.6" class="lf-fill" />
+                  <ellipse cx="32" cy="40" rx="3.5" ry="4.5" class="lf-line" />
+                  <path d="M50 14l5-5M53 22h7M44 10V3" class="lf-cue-line" />
+                </svg>
+                <span><b>Pick your click</b><small>open mouth, raise eyebrows or wink</small></span>
+              </li>
+              <li>
+                <svg class="legend-face" viewBox="0 0 64 64" aria-hidden="true">
+                  <circle cx="32" cy="32" r="18" class="lf-head" />
+                  <path d="M22 29q3 3 6 0M36 29q3 3 6 0" class="lf-line" />
+                  <path d="M27 39q5 3 10 0" class="lf-line" />
+                  <path d="M54 3a9 9 0 1 0 8 14a8 8 0 0 1-8-14z" class="lf-cue" />
+                </svg>
+                <span><b>Close your eyes</b><small>for 2 s to pause and rest</small></span>
+              </li>
+            </ul>
           </div>
 
           <div class="tiles" id="setup-tiles">
@@ -186,16 +202,16 @@
           <header class="page-head">
             <span class="step-no"></span>
             <h2>Click gestures</h2>
-            <p>Choose how you click, then try it. The bar turns green when your gesture passes the line. Use − and + so a real click passes and talking or blinking does not.</p>
+            <p>How do you want to click? Pick the move that is easiest for you; you can change it any time. Then try it: the bar turns green when your move passes the line. Use − and + so a real click passes and talking or blinking does not.</p>
           </header>
-          <div class="gestures" id="gesture-choice">
-            <button class="gesture" data-g="wink"><span class="g-icon"><svg><use href="#i-eye" /></svg></span><b>Wink</b><small>Left eye = left click, right eye = right click</small></button>
-            <button class="gesture" data-g="jawOpen"><span class="g-icon"><svg><use href="#i-mouth" /></svg></span><b>Open mouth</b><small>Hold your mouth open briefly</small></button>
-            <button class="gesture" data-g="browInnerUp"><span class="g-icon"><svg><use href="#i-brow" /></svg></span><b>Raise eyebrows</b><small>Hold your eyebrows up briefly</small></button>
-          </div>
+          <div class="gestures" id="gesture-choice"></div>
           <div class="panel">
             <div class="panel-head"><b>Gesture size</b><span class="muted" id="gesture-help"></span></div>
             <div id="meters"></div>
+          </div>
+          <div class="panel extra-panel">
+            <div class="panel-head"><b>More actions</b><span class="muted">Optional. Like Google Project Gameface: give another face move a job. One move does one thing.</span></div>
+            <div id="extra-map"></div>
           </div>
           <div class="page-actions"><button class="btn primary" id="next-click">Next</button></div>
         </section>
@@ -209,7 +225,7 @@
           </header>
           <div class="guide-grid">
             <div class="guide-card"><span class="g-icon"><svg><use href="#i-cursor" /></svg></span><b>Move</b><small>Turn your head. The mouse pointer follows.</small></div>
-            <div class="guide-card"><span class="g-icon"><svg><use href="#i-mouth" /></svg></span><b>Click</b><small>Open your mouth briefly. Talking does not click.</small></div>
+            <div class="guide-card"><span class="g-icon"><svg><use href="#i-mouth" /></svg></span><b>Click</b><small>You pick the move: open mouth, raise eyebrows or wink. Talking does not click.</small></div>
             <div class="guide-card"><span class="g-icon"><svg><use href="#i-eye" /></svg></span><b>Pause</b><small>Close both eyes for 2 s. Again to continue.</small></div>
             <div class="guide-card"><span class="g-icon"><svg><use href="#i-home" /></svg></span><b>Stop</b><small>Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>P</kbd>, or turn off the Mouse control switch.</small></div>
           </div>
@@ -232,7 +248,21 @@
             </div>
             <button class="btn primary big" id="btn-start-nohands">Start Nohands</button>
           </div>
-          <p class="countdown hidden" id="countdown" role="status" aria-live="assertive"></p>
+        </section>
+
+        <!-- Practice missions: open when you press Start Nohands, until done once.
+             The normal mouse stays normal here; the head moves a dot in the box. -->
+        <section class="page" data-page="practice">
+          <header class="page-head">
+            <span class="step-no">Practice</span>
+            <h2 id="practice-title">Practice missions</h2>
+            <p id="practice-text"></p>
+          </header>
+          <div id="practice-board"></div>
+          <div class="page-actions">
+            <button class="btn primary" id="practice-start">Begin practice</button>
+            <button class="btn tonal" id="practice-skip">Skip practice</button>
+          </div>
         </section>
 
         <!-- Cursor -->

@@ -84,6 +84,7 @@
         <div class="menu">
           <button class="btn menu-item menu-star" data-go="task"><strong>★ Try it: 3-minute task</strong><span>Reply to an email, rest your neck, hit 3 targets</span></button>
           <button class="btn menu-item" id="home-lowmove" aria-pressed="false"><strong>Low-movement mode: <span class="lowmove-state">Off</span></strong><span>Small head turns move the cursor further</span></button>
+          <button class="btn menu-item menu-star" data-go="missions"><strong>🎮 Practice missions</strong><span>Checklist + bubble game: move, click, right click, scroll, rest</span></button>
           <button class="btn menu-item" data-go="practice"><strong>1. Hit the targets</strong><span>Warm up with big buttons</span></button>
           <button class="btn menu-item" data-go="news"><strong>2. Read the news</strong><span>Find and open one article</span></button>
           <button class="btn menu-item" data-go="form"><strong>3. Fill in a form</strong><span>Choose options and save, carefully</span></button>
@@ -165,6 +166,14 @@
           <div class="score" aria-live="polite">Hits: <strong id="score">0</strong></div>
           <button class="btn btn-danger" id="btn-reset-score" data-risk="high">Reset score</button>
         </div>
+      </section>
+
+      <section class="screen hidden" id="screen-missions" aria-labelledby="missions-title">
+        <div class="screen-head">
+          <h1 id="missions-title">🎮 Practice missions</h1>
+          <p class="hint">Six short missions and a mini game, one move at a time. Right click and scroll need a face move: pick them in Settings (Right click with / Scroll down with).</p>
+        </div>
+        <div id="missions-board"></div>
       </section>
 
       <section class="screen hidden" id="screen-news" aria-labelledby="news-title">

@@ -113,9 +113,22 @@ export function createTrigger(opts = {}) {
 /** Read one blendshape score from a {name: score} map. */
 export function blendshapeValue(blendshapes, name) {
   if (!blendshapes) return null;
+  const pair = PAIRED[name];
+  if (pair) {
+    const l = blendshapes[pair[0]];
+    const r = blendshapes[pair[1]];
+    if (typeof l !== 'number' || typeof r !== 'number') return null;
+    return (l + r) / 2;
+  }
   const v = blendshapes[name];
   return typeof v === 'number' ? v : null;
 }
+
+// Gestures made of a left + right blendshape (MediaPipe has no single score).
+const PAIRED = Object.freeze({
+  mouthSmile: ['mouthSmileLeft', 'mouthSmileRight'],
+  browDown: ['browDownLeft', 'browDownRight'],
+});
 
 /** Both eyes closed score: the smaller of the two blink scores. */
 export function eyesClosedValue(blendshapes) {

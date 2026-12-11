@@ -29,10 +29,14 @@ describe('settings steps (used by the − / + buttons)', () => {
 
   it('toggles booleans and cycles choices', () => {
     expect(stepSetting(DEFAULT_SETTINGS, 'sound').sound).toBe(!DEFAULT_SETTINGS.sound);
-    const a = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'browInnerUp' }, 'faceClickGesture', 1);
+    // the list now has every Gameface-style move; it wraps around at the ends
+    const a = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'browDown' }, 'faceClickGesture', 1);
     expect(a.faceClickGesture).toBe('wink');
     const b = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'wink' }, 'faceClickGesture', -1);
-    expect(b.faceClickGesture).toBe('browInnerUp');
+    expect(b.faceClickGesture).toBe('browDown');
+    // extra actions skip moves that are already taken (never two actions on one move)
+    const c = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'jawOpen', rightClickGesture: '' }, 'rightClickGesture', 1);
+    expect(c.rightClickGesture).toBe('browInnerUp');
   });
 
   it('does not change the original object and ignores unknown keys', () => {
@@ -46,7 +50,8 @@ describe('settings steps (used by the − / + buttons)', () => {
     const spec = (k) => SETTING_SPECS.find((s) => s.key === k);
     expect(formatSetting(spec('winkHoldMs'), 1500)).toBe('1.50 s');
     expect(formatSetting(spec('sound'), true)).toBe('On');
-    expect(formatSetting(spec('faceClickGesture'), 'jawOpen')).toBe('Mouth');
+    expect(formatSetting(spec('faceClickGesture'), 'jawOpen')).toBe('Open mouth');
+    expect(formatSetting(spec('scrollDownGesture'), '')).toBe('Off');
   });
 
   it('mergeSettings keeps defaults for missing or wrongly typed values', () => {

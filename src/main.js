@@ -23,6 +23,7 @@ import { createReplayPlayer, createRecorder, parseRecording } from './dev/replay
 import { createDebugLog, buildDebugReport } from './core/debugLog.js';
 import { createRestCoach } from './core/restCoach.js';
 import { createTaskScreen } from './ui/screens/task.js';
+import { createMissionBoard } from './ui/missionBoard.js';
 
 const $ = (sel) => document.querySelector(sel);
 const PARAMS = new URLSearchParams(location.search);
@@ -154,6 +155,21 @@ function availableSources() {
   return s;
 }
 
+// Scroll move (Gameface-style map): scroll the box under the cursor, or the page.
+function scrollAt(p, dir) {
+  const STEP = 160;
+  if (router.current === 'missions' && screens.missions?.scroll(dir)) return;
+  let el = document.elementFromPoint(p.x, p.y);
+  while (el && el !== document.body) {
+    const st = getComputedStyle(el);
+    if (/(auto|scroll)/.test(st.overflowY) && el.scrollHeight > el.clientHeight + 2) break;
+    el = el.parentElement;
+  }
+  if (el && el !== document.body) el.scrollBy({ top: dir * STEP, behavior: 'smooth' });
+  else window.scrollBy({ top: dir * STEP, behavior: 'smooth' });
+  window.dispatchEvent(new CustomEvent('nohands-scroll', { detail: { dir } }));
+}
+
 function applyActions(actions) {
   for (const a of actions) {
     debugLog.add(a.type, [a.state, a.source, a.button, a.reason, a.confirmed && 'confirmed'].filter(Boolean).join(' '));
@@ -173,6 +189,11 @@ function applyActions(actions) {
             activate(el);
           }
         }
+        break;
+      }
+      case 'scroll': {
+        scrollAt(engine.cursor, a.dir);
+        feedback.beep('click');
         break;
       }
       case 'blocked':
@@ -369,6 +390,10 @@ function render(out, frame) {
   if (frame?.face && frameNo % 6 === 0) renderBlendshapes(frame.face.blendshapes);
   if (DEV && frame?.face?.landmarks) drawLandmarks(frame.face.landmarks);
   if (router.current === 'onboarding') screens.onboarding.update(frame);
+  if (router.current === 'missions') {
+    screens.missions.pointer(out.cursor.x, out.cursor.y);
+    screens.missions.paused(out.state === STATE.PAUSED);
+  }
 }
 
 // ---------- neck rest ----------
@@ -591,7 +616,7 @@ const app = {
   finishOnboarding() {
     onboarded = true;
     persist();
-    router.go(PARAMS.get('task') === '1' ? 'task' : 'home');
+    router.go(PARAMS.get('missions') === '1' ? 'missions' : PARAMS.get('task') === '1' ? 'task' : 'home');
   },
   resetProfile() {
     clearProfile();
@@ -640,6 +665,7 @@ const router = createRouter((name) => {
   if (name === 'form') screens.form.reset();
   if (name === 'settings') screens.settings.render();
   if (name === 'task') screens.task.start();
+  if (name === 'missions') screens.missions.render();
 });
 
 function setupScreens() {
@@ -649,6 +675,12 @@ function setupScreens() {
   screens.form = createFormScreen({ root: $('#screen-form'), feedback });
   screens.settings = createSettingsScreen({ root: $('#screen-settings'), app });
   screens.task = createTaskScreen({ root: $('#screen-task'), app, feedback });
+  screens.missions = createMissionBoard({
+    root: $('#missions-board'),
+    getSettings: () => settings,
+    feedback: { beep: (k) => feedback.beep(k), toast: (t) => feedback.toast(t) },
+    onSetup: () => router.go('settings'),
+  });
   $('#home-lowmove').addEventListener('click', () => app.setLowMovement(!settings.lowMovement));
   $('#nudge-later').addEventListener('click', () => {
     coach.snooze();
@@ -723,8 +755,9 @@ addEventListener('unhandledrejection', (e) => {
 async function main() {
   setupScreens();
   updateHints();
-  // ?task=1 opens the sample task directly (the link for classmates)
-  router.go(onboarded ? (PARAMS.get('task') === '1' ? 'task' : 'home') : 'onboarding');
+  // ?task=1 opens the sample task directly (the link for classmates); ?missions=1 the practice missions
+  const first = PARAMS.get('missions') === '1' ? 'missions' : PARAMS.get('task') === '1' ? 'task' : 'home';
+  router.go(onboarded ? first : 'onboarding');
   renderState(engine.controller.state);
   addEventListener('pointerdown', () => feedback.unlockAudio(), { once: true });
   addEventListener('keydown', () => feedback.unlockAudio(), { once: true });

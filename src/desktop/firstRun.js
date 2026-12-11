@@ -36,3 +36,12 @@ export function shouldAutoStart({ onboarded, startOnLaunch }) {
 export function launchSettings(settings, onboarded) {
   return onboarded ? settings : { ...settings, faceClickGesture: 'jawOpen' };
 }
+
+/**
+ * The click step asks the user to PICK a click move (Ben, 2026-12-10): a new
+ * user sees no move pre-selected and cannot go on until they choose one.
+ * Someone who already finished setup keeps their earlier choice.
+ */
+export function clickChoiceMade(onboarded, pickedThisRun) {
+  return !!(onboarded || pickedThisRun);
+}

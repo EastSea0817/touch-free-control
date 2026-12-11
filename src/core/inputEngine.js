@@ -13,6 +13,7 @@ import { createDwell } from '../input/dwell.js';
 import { createTrigger, createHoldDetector, blendshapeValue, eyesClosedValue, winkValues } from '../input/faceClick.js';
 import { createInputController, STATE } from './inputController.js';
 import { motionSettings } from './settings.js';
+import { createGestureMap } from './gestureMap.js';
 
 const AUTO_CENTER_FRAMES = 15;
 
@@ -32,6 +33,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
   const fistTrigger = createTrigger({ on: 0.5, off: 0.5, confirmFrames: 4, releaseFrames: 8, minHoldMs: 150, refractoryMs: cfg.refractoryMs, graceMs: cfg.trackingGraceMs });
   const palmHold = createHoldDetector({ holdMs: cfg.handPauseHoldMs });
   const controller = createInputController({ confirmTimeoutMs: cfg.confirmTimeoutMs });
+  const gestureMap = createGestureMap(cfg);
 
   let cursor = { x: screen.width / 2, y: screen.height / 2 };
 
@@ -80,6 +82,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
       eyesHold.configure({ holdMs: cfg.eyesPauseHoldMs });
       palmHold.configure({ holdMs: cfg.handPauseHoldMs });
       controller.configure({ confirmTimeoutMs: cfg.confirmTimeoutMs });
+      gestureMap.configure(cfg);
     },
     /** Point the cursor somewhere directly (dev mode: real mouse). */
     setCursor(p) {
@@ -101,13 +104,21 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
       const actions = [];
       const face = frame.face;
 
+      // Click lock: while the mouth/eyebrow click gesture is in progress, the
+      // cursor holds still, so a click lands where the user aimed even if the
+      // head nods a little while opening the mouth.
+      const lockLevel = cfg.faceClickEnabled && cfg.faceClickGesture !== 'wink' && face
+        ? blendshapeValue(face.blendshapes, cfg.faceClickGesture)
+        : null;
+      const clickLock = cfg.clickLock !== false && lockLevel !== null && lockLevel >= cfg.faceClickOff;
+
       // 1. Cursor
       if (face?.pose) {
         if (!autoRange && !userRange) {
           centerSamples.push(face.pose);
           if (centerSamples.length >= AUTO_CENTER_FRAMES) autoRange = rangeAroundCenter(averagePose(centerSamples));
         }
-        if (moveCursor) {
+        if (moveCursor && !clickLock) {
           const target = poseToScreen(face.pose, scaleRange(currentRange(), motion.cursorSpeed), screen);
           cursor = smoother.filter(target, t);
         }
@@ -146,6 +157,17 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
         if (r.fired) actions.push(...controller.handle(signalToEvent('face', hit, t)));
       }
 
+      // 3b. Extra moves (Gameface-style map): right click, scroll down / up
+      let extraLevels = {};
+      if (cfg.faceClickEnabled) {
+        const g = gestureMap.update(face ? face.blendshapes : null, t, { paused });
+        extraLevels = g.levels;
+        for (const x of g.actions) {
+          if (x.type === 'rightClick') actions.push(...controller.handle(signalToEvent('face', hit, t, 'right')));
+          else actions.push({ type: 'scroll', dir: x.dir, t });
+        }
+      }
+
       // 4. Pause by closing both eyes (works in every state)
       let eyesProgress = 0;
       const pauseByEyes = cfg.eyesPauseEnabled || !cfg.handEnabled; // always keep one pause signal
@@ -180,6 +202,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
         detected: { face: !!face, hand: handKind },
         progress: { dwell: dwellProgress, face: faceProgress, eyes: eyesProgress, palm: palmProgress },
         faceLevel,
+        extraLevels,
       };
     },
   };
