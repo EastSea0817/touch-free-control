@@ -226,6 +226,7 @@ h2 { font-size: 1.35rem; margin: 0 0 8px; }
 .btn-primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .btn-choice, .menu-item { min-height: 112px; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 20px; text-align: left; }
 .btn-choice span, .menu-item span { font-weight: 400; color: var(--muted); }
+.btn-choice .choice-icon, .menu-item .choice-icon { font-size: 2rem; line-height: 1; color: inherit; }
 .btn-primary span { color: inherit; }
 .btn[aria-pressed="true"] { border-color: var(--accent); border-width: 4px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
 .choice-row { display: flex; flex-wrap: wrap; gap: 32px; margin: 12px 0 20px; }
