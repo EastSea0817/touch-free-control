@@ -333,3 +333,15 @@ so the centre moved down and the nose looked "higher" → cursor up.
 
 **Checked by AI:** `npm test` → 187 passed (new: chin drop does not change pitch; old range dropped; cursor holds during the mouth click; no lock for winks). Home screenshots in light, dark and narrow.
 **I still need to check on Windows:** open mouth → cursor stays still and clicks; redo Head range once.
+
+## 2026-12-10 · Pick your own click, practice missions, Gameface-style moves (v0.6.0)
+
+**My decisions (Ben):** no move should be the default click: the user picks it. "Start Nohands" must first open a tutorial that builds up step by step, and the normal mouse must stay normal until the tutorial ends. Like Google Project Gameface, other face moves should get jobs (right click, scroll), and the app should have checklist missions and a mini game, in the desktop app AND the browser try-out.
+**Built (AI generated, from my spec):**
+- Click step: no move pre-selected for a new user; Next stays off until one is picked. 7 face moves + wink (`src/input/gestures.js`; smile/frown = average of left+right blendshapes).
+- "More actions": right click / scroll down / scroll up, each on a move the user picks; one move never does two things (`assignGesture`). Scroll repeats while the move is held (`src/core/gestureMap.js`). Real Windows mouse wheel through `mouse_event` WHEEL (`electron/mouse.cjs`).
+- Practice missions (`src/core/missions.js` + `src/ui/missionBoard.js`, shared by both apps): ⭐ look around · 🎯 first clicks · 🫧 bubble pop game (timed, best time saved) · 🎁 right click · 🐱 scroll hunt · 😌 rest. Desktop: the head moves only a dot inside the mission box; the real mouse is taken over only after practice, with the 3-second countdown. Web: Home → 🎮 Practice missions, or `?missions=1`.
+- Idea credit: gesture-to-action mapping is Gameface's idea (Apache-2.0); the list, code and tests are mine (with AI). No Gameface code was copied.
+
+**Checked by AI:** `npm test` → 206 passed (new: gesture map, wheel data, missions order/skip/game timer, one move one job, engine turns smile into right click and pucker into scroll). Screenshots of the click page, missions, bubble game, scroll hunt, web missions.
+**I still need to check on Windows with my camera:** each new move fires and talking does not; scroll in Chrome; practice dot; Start Nohands after practice.

@@ -207,7 +207,7 @@ kbd {
 .range-art p { margin: 0; min-height: 1.5em; }
 
 /* ---------- click gestures ---------- */
-.gestures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+.gestures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
 .gesture {
   display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 64px; padding: 16px; text-align: left; cursor: pointer;
   background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); transition: border-color .15s, background .15s;
@@ -346,24 +346,22 @@ kbd {
 @media (max-width: 900px) { .guide-grid { grid-template-columns: 1fr; } .start-card { flex-direction: column; align-items: stretch; } }
 .countdown small { display: block; margin-top: 12px; font-size: 18px; font-weight: 500; color: var(--muted); }
 
-/* Practice tutorial */
-.practice-arena {
-  position: relative; height: 440px; background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
-}
-.p-target {
-  position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center;
-  border-radius: 50%; border: 3px solid var(--accent); background: var(--tonal); color: var(--tonal-text);
-  font-size: 28px; font-weight: 700; cursor: pointer; transition: background .2s, transform .2s;
-}
-.p-target.big { width: 120px; height: 120px; }
-.p-target.small { width: 64px; height: 64px; font-size: 20px; }
+/* Practice missions: the head dot inside the mission box */
 .p-dot {
   position: absolute; width: 22px; height: 22px; border-radius: 50%; transform: translate(-50%, -50%);
   background: var(--accent); border: 3px solid var(--accent-text); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent);
-  pointer-events: none; z-index: 2; left: 50%; top: 50%;
+  pointer-events: none; z-index: 5; left: 50%; top: 50%;
 }
-.p-target { cursor: default; }
-.p-target.hit { background: var(--accent); color: var(--accent-text); transform: translate(-50%, -50%) scale(.9); }
-.p-center { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; font-size: 22px; }
-.p-center b { display: block; font-size: 40px; margin-bottom: 10px; }
+/* Gesture cards + Gameface-style extra actions */
+.g-emoji { font-size: 30px; line-height: 1; margin-bottom: 6px; }
+.extra-panel { margin-top: 16px; padding-bottom: 14px; }
+.x-row { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--border); }
+.x-row:first-child { border-top: 0; }
+.x-row > b { font-size: 16px; padding-top: 8px; }
+.x-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.x-chip { border: 2px solid var(--border); background: var(--surface); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; color: inherit; }
+.x-chip.sel { border-color: var(--accent); background: var(--tonal); color: var(--tonal-text); font-weight: 700; }
+.x-chip:disabled { opacity: .35; cursor: not-allowed; }
+.x-meter { grid-column: 2; height: 10px; border-radius: 6px; background: var(--border); position: relative; overflow: hidden; }
+.x-meter .fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); width: 0; }
+.x-meter.pass .fill { background: #2e9e5b; }

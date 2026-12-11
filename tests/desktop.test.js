@@ -80,7 +80,12 @@ describe('gesture meters and sensitivity', () => {
   });
   it('shows one meter for mouth/eyebrows', () => {
     const m = gestureMeters({ jawOpen: 0.4 }, { ...s, faceClickGesture: 'jawOpen' });
-    expect(m).toEqual([{ id: 'face', label: 'Mouth open (click)', value: 0.4, threshold: s.faceClickOn }]);
+    expect(m).toEqual([{ id: 'face', label: 'Open mouth (click)', value: 0.4, threshold: s.faceClickOn }]);
+  });
+  it('shows a meter for the new Gameface-style moves (smile = left+right)', () => {
+    const m = gestureMeters({ mouthSmileLeft: 0.6, mouthSmileRight: 0.8 }, { ...s, faceClickGesture: 'mouthSmile' });
+    expect(m[0].label).toBe('Smile (click)');
+    expect(m[0].value).toBeCloseTo(0.7);
   });
   it('+ makes clicking harder and keeps the hysteresis / open-eye limits consistent', () => {
     const a = stepSensitivity(s, 'face', 1);

@@ -35,3 +35,12 @@ describe('first run: setup path', () => {
     expect(launchSettings({ ...DEFAULT_SETTINGS, faceClickGesture: 'wink' }, true).faceClickGesture).toBe('wink');
   });
 });
+
+describe('click choice (Ben, 2026-12-10)', () => {
+  it('a new user must pick a click move; a returning user keeps theirs', async () => {
+    const { clickChoiceMade } = await import('../src/desktop/firstRun.js');
+    expect(clickChoiceMade(false, false)).toBe(false);
+    expect(clickChoiceMade(false, true)).toBe(true);
+    expect(clickChoiceMade(true, false)).toBe(true);
+  });
+});

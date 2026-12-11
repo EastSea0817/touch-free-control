@@ -204,14 +204,14 @@
             <h2>Click gestures</h2>
             <p>How do you want to click? Pick the move that is easiest for you; you can change it any time. Then try it: the bar turns green when your move passes the line. Use − and + so a real click passes and talking or blinking does not.</p>
           </header>
-          <div class="gestures" id="gesture-choice">
-            <button class="gesture" data-g="jawOpen"><span class="g-icon"><svg><use href="#i-mouth" /></svg></span><b>Open mouth</b><small>Hold your mouth open briefly</small></button>
-            <button class="gesture" data-g="browInnerUp"><span class="g-icon"><svg><use href="#i-brow" /></svg></span><b>Raise eyebrows</b><small>Hold your eyebrows up briefly</small></button>
-            <button class="gesture" data-g="wink"><span class="g-icon"><svg><use href="#i-eye" /></svg></span><b>Wink</b><small>Left eye = left click, right eye = right click</small></button>
-          </div>
+          <div class="gestures" id="gesture-choice"></div>
           <div class="panel">
             <div class="panel-head"><b>Gesture size</b><span class="muted" id="gesture-help"></span></div>
             <div id="meters"></div>
+          </div>
+          <div class="panel extra-panel">
+            <div class="panel-head"><b>More actions</b><span class="muted">Optional. Like Google Project Gameface: give another face move a job. One move does one thing.</span></div>
+            <div id="extra-map"></div>
           </div>
           <div class="page-actions"><button class="btn primary" id="next-click">Next</button></div>
         </section>
@@ -250,17 +250,17 @@
           </div>
         </section>
 
-        <!-- Practice tutorial: opens when you press Start Nohands, until done once -->
+        <!-- Practice missions: open when you press Start Nohands, until done once.
+             The normal mouse stays normal here; the head moves a dot in the box. -->
         <section class="page" data-page="practice">
           <header class="page-head">
-            <span class="step-no" id="practice-label"></span>
-            <h2 id="practice-title">Practice</h2>
+            <span class="step-no">Practice</span>
+            <h2 id="practice-title">Practice missions</h2>
             <p id="practice-text"></p>
           </header>
-          <div class="practice-arena" id="practice-arena" aria-live="polite"></div>
+          <div id="practice-board"></div>
           <div class="page-actions">
-            <span class="muted" id="practice-dots"></span>
-            <button class="btn primary hidden" id="practice-start">Start Nohands</button>
+            <button class="btn primary" id="practice-start">Begin practice</button>
             <button class="btn tonal" id="practice-skip">Skip practice</button>
           </div>
         </section>

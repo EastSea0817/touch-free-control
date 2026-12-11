@@ -2,6 +2,8 @@
 // Values are starting points from webcam demos; the Settings screen (Phase 3)
 // will let the user change them, and profileStore saves them.
 
+import { FACE_GESTURES } from '../input/gestures.js';
+
 export const MEDIAPIPE_VERSION = '1.1.1'; // keep in sync with package.json
 
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -14,7 +16,12 @@ export const DEFAULT_SETTINGS = Object.freeze({
   dwellRadiusPx: 40,
   // Face click (primary)
   faceClickEnabled: true,
-  faceClickGesture: 'wink', // 'wink' | 'jawOpen' | 'browInnerUp'
+  faceClickGesture: 'wink', // 'wink' or any id in src/input/gestures.js
+  // Extra actions on other face moves (like Gameface). '' = off; the user picks.
+  rightClickGesture: '',
+  scrollDownGesture: '',
+  scrollUpGesture: '',
+  scrollRepeatMs: 350, // while a scroll move is held, scroll again this often
   // Wink mode: left eye = left click, right eye = right click
   winkClosed: 0.5, // the closed eye must be at least this
   winkOpen: 0.3, // the other eye must stay below this (a normal blink closes both)
@@ -79,7 +86,10 @@ export function mergeSettings(saved) {
 // − / + or toggle buttons, because sliders cannot be dragged with the
 // virtual cursor.
 export const SETTING_SPECS = Object.freeze([
-  { key: 'faceClickGesture', label: 'Click with', type: 'choice', options: [['wink', 'Winks'], ['jawOpen', 'Mouth'], ['browInnerUp', 'Eyebrows']] },
+  { key: 'faceClickGesture', label: 'Click with', type: 'choice', options: [['wink', 'Winks'], ...FACE_GESTURES.map((g) => [g.id, g.label])] },
+  { key: 'rightClickGesture', label: 'Right click with', type: 'choice', options: [['', 'Off'], ...FACE_GESTURES.map((g) => [g.id, g.label])] },
+  { key: 'scrollDownGesture', label: 'Scroll down with', type: 'choice', options: [['', 'Off'], ...FACE_GESTURES.map((g) => [g.id, g.label])] },
+  { key: 'scrollUpGesture', label: 'Scroll up with', type: 'choice', options: [['', 'Off'], ...FACE_GESTURES.map((g) => [g.id, g.label])] },
   { key: 'winkHoldMs', label: 'Wink hold time', type: 'number', min: 500, max: 3000, step: 250, unit: 's', scale: 1000, digits: 2 },
   { key: 'winkSwapEyes', label: 'Swap left/right eye', type: 'bool' },
   { key: 'faceClickOn', label: 'Mouth/eyebrow click threshold (higher = harder to click)', type: 'number', min: 0.3, max: 0.85, step: 0.05, digits: 2 },
@@ -115,6 +125,17 @@ export function stepSetting(settings, key, dir = 1) {
   } else {
     const v = settings[key] + (dir >= 0 ? spec.step : -spec.step);
     next[key] = round(Math.min(spec.max, Math.max(spec.min, v)));
+  }
+  if (['rightClickGesture', 'scrollDownGesture', 'scrollUpGesture'].includes(key)) {
+    // never two actions on one move: skip moves that are taken
+    const taken = new Set([settings.faceClickGesture, ...['rightClickGesture', 'scrollDownGesture', 'scrollUpGesture'].filter((k) => k !== key).map((k) => settings[k])].filter(Boolean));
+    const ids = spec.options.map(([id]) => id);
+    let i = Math.max(0, ids.indexOf(settings[key]));
+    for (let n = 0; n < ids.length; n++) {
+      i = (i + (dir >= 0 ? 1 : -1) + ids.length) % ids.length;
+      if (!taken.has(ids[i])) break;
+    }
+    next[key] = ids[i];
   }
   if (key === 'faceClickOn') next.faceClickOff = round(next.faceClickOn / 2); // keep hysteresis
   return next;

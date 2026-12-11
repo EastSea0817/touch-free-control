@@ -118,6 +118,8 @@ app.whenReady().then(() => {
     return mouse.click(button === 'right' ? 'right' : 'left');
   });
 
+  ipcMain.handle('mouse:scroll', (_e, dir) => mouse.scroll(dir > 0 ? 1 : -1));
+
   // Calibration needs the whole screen (dots in the four corners).
   ipcMain.handle('window:fullscreen', (_e, on) => {
     win?.setFullScreen(!!on);

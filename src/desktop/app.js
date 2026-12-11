@@ -19,7 +19,9 @@ import { createSessionRecorder, addSession, describeSessions, diagnose, predictR
 import { loadStats, saveStats, clearStats } from '../data/statsStore.js';
 import { createRestCoach } from '../core/restCoach.js';
 import { restView, neckLabel, sameView } from './restView.js';
-import { createPractice, shouldPractice, targetAt } from './practice.js';
+import { FACE_GESTURES, EXTRA_ACTIONS, takenGestures, assignGesture } from '../input/gestures.js';
+import { blendshapeValue } from '../input/faceClick.js';
+import { createMissionBoard } from '../ui/missionBoard.js';
 import { stepLabel, nextStep, shouldAutoStart, launchSettings, clickChoiceMade, START_COUNTDOWN_S } from './firstRun.js';
 
 const $ = (s) => document.querySelector(s);
@@ -36,8 +38,8 @@ let range = profile.range;
 let guideSeen = onboarded;
 const PRACTICE_KEY = 'nohands.practiceDone.v1';
 let practiceDone = (() => { try { return localStorage.getItem(PRACTICE_KEY) === '1'; } catch { return false; } })();
-const practice = createPractice();
-let practicing = false; // practice dot follows the head; the real mouse stays normal
+let board = null; // practice missions (created in bindUi)
+let practicing = false; // the head moves a dot in the mission box; the real mouse stays normal
 let clickPicked = false; // a new user must pick a click move themselves
 
 let screenInfo = { x: 0, y: 0, width: 1920, height: 1080 };
@@ -163,7 +165,10 @@ function loop() {
   if (calibration) return stepCalibration(face, t);
 
   const r = engine.process(frame);
-  if (page === 'click') renderMeters(face?.blendshapes ?? null);
+  if (page === 'click') {
+    renderMeters(face?.blendshapes ?? null);
+    renderExtraMeters(face?.blendshapes ?? null);
+  }
   updateRest(r, face, t);
 
   if (controlling) {
@@ -187,6 +192,9 @@ function apply(actions, clickAt = null) {
       desktop?.click(a.button === 'right' ? 'right' : 'left', p.x + screenInfo.x, p.y + screenInfo.y);
       feedback.beep(a.button === 'right' ? 'right' : 'click');
       recorder?.click();
+    } else if (a.type === 'scroll' && controlling) {
+      desktop?.scroll?.(a.dir);
+      recorder?.click?.();
     } else if (a.type === 'state') {
       renderStatus();
     } else if (a.type === 'paused') {
@@ -283,7 +291,7 @@ function renderStepMarks() {
 let countdownTimer = null;
 function startNohands() {
   if (controlling || countdownTimer || !engine) return;
-  if (shouldPractice(practiceDone)) return openPractice();
+  if (!practiceDone) return openPractice();
   const el = $('#countdown');
   let n = START_COUNTDOWN_S;
   const tick = () => {
@@ -340,7 +348,10 @@ function go(name) {
   if (name === 'range') $('#range-status').textContent = range ? 'I have a saved range. Start again to replace it.' : '';
   if (name === 'click') renderGestureChoice();
   if (name !== 'practice') practicing = false;
-  if (name === 'practice') renderPractice();
+  if (name === 'practice') {
+    board?.render();
+    renderPractice();
+  }
   if (name === 'guide') {
     guideSeen = true;
     renderStepMarks();
@@ -461,7 +472,45 @@ function stepCalibration(face, t) {
 }
 
 // ---------- gesture choice and meters ----------
+const GESTURE_EMOJI = Object.freeze({
+  jawOpen: '😮', browInnerUp: '🤨', mouthSmile: '😁', mouthLeft: '😏', mouthRight: '😏', mouthPucker: '😗', browDown: '😠', wink: '😉',
+});
+
+function renderGestureCards() {
+  const host = $('#gesture-choice');
+  if (host.childElementCount) return;
+  const cards = [...FACE_GESTURES.map((g) => ({ id: g.id, label: g.label, hint: g.hint })),
+    { id: 'wink', label: 'Wink', hint: 'Left eye = left click, right eye = right click.' }];
+  host.innerHTML = cards
+    .map((g) => `<button class="gesture" data-g="${g.id}"><span class="g-emoji" aria-hidden="true"${g.id === 'mouthRight' ? ' style="transform:scaleX(-1)"' : ''}>${GESTURE_EMOJI[g.id]}</span><b>${g.label}</b><small>${g.hint}</small></button>`)
+    .join('');
+}
+
+function renderExtraMap() {
+  const host = $('#extra-map');
+  host.innerHTML = EXTRA_ACTIONS.map((a) => {
+    const taken = takenGestures(settings, a.key);
+    const chips = [['', 'Off'], ...FACE_GESTURES.map((g) => [g.id, `${GESTURE_EMOJI[g.id]} ${g.label}`])]
+      .map(([id, label]) => `<button class="x-chip${settings[a.key] === id ? ' sel' : ''}" data-x="${a.key}" data-id="${id}"${id && taken.has(id) ? ' disabled title="Already used"' : ''}>${label}</button>`)
+      .join('');
+    return `<div class="x-row"><b>${a.emoji} ${a.label}</b><div class="x-chips">${chips}</div>${
+      settings[a.key] ? `<div class="x-meter" data-meter="${a.key}"><span class="fill"></span></div>` : ''}</div>`;
+  }).join('');
+}
+
+function renderExtraMeters(bs) {
+  for (const a of EXTRA_ACTIONS) {
+    const m = document.querySelector(`[data-meter="${a.key}"]`);
+    if (!m || !settings[a.key]) continue;
+    const v = blendshapeValue(bs, settings[a.key]) ?? 0;
+    m.querySelector('.fill').style.width = `${Math.round(Math.min(1, v) * 100)}%`;
+    m.classList.toggle('pass', v >= settings.faceClickOn);
+  }
+}
+
 function renderGestureChoice() {
+  renderGestureCards();
+  renderExtraMap();
   const chosen = clickChoiceMade(onboarded, clickPicked);
   document.querySelectorAll('#gesture-choice [data-g]').forEach((b) => {
     const sel = chosen && b.dataset.g === settings.faceClickGesture;
@@ -574,110 +623,99 @@ function setSettings(next) {
   save();
 }
 
-// ---------- practice tutorial ----------
-// The head moves a dot inside the practice box only. The normal mouse keeps
+// ---------- practice missions ----------
+// The head moves a dot inside the mission box only. The normal mouse keeps
 // working the whole time; nothing outside the box is moved or clicked.
 function openPractice() {
-  practice.reset();
+  if (controlling) setControl(false); // practice never drives the real mouse
   practicing = true;
   go('practice');
 }
 
 function finishPractice() {
   practiceDone = true;
-  practicing = false;
   try { localStorage.setItem(PRACTICE_KEY, '1'); } catch { /* private mode */ }
 }
 
+function practiceDot() {
+  const box = document.querySelector('#practice-board #mb-box');
+  if (!box) return null;
+  let dot = box.querySelector('.p-dot');
+  if (!dot) {
+    dot = document.createElement('span');
+    dot.className = 'p-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    box.appendChild(dot);
+  }
+  return { box, dot };
+}
+
 function stepPractice(r) {
-  const before = practice.view();
-  if (before.done) return;
-  const arena = $('#practice-arena');
-  const w = arena.clientWidth || 1;
-  const h = arena.clientHeight || 1;
+  if (!board) return;
+  board.paused(r.state === STATE.PAUSED);
+  const d = practiceDot();
+  if (!d) return;
   const nx = Math.min(1, Math.max(0, r.cursor.x / screenInfo.width));
   const ny = Math.min(1, Math.max(0, r.cursor.y / screenInfo.height));
-  const dot = $('#practice-dot');
-  if (dot) {
-    dot.style.left = `${nx * 100}%`;
-    dot.style.top = `${ny * 100}%`;
-  }
-  const paused = r.state === STATE.PAUSED;
-  let changed = practice.observePause(paused);
-  const step = before.step;
-  const i = targetAt(step, nx, ny, w, h);
-  if (step.kind === 'hover' && i >= 0 && !before.hits.includes(i)) {
-    practice.hit(i, 'hover');
-    feedback.beep('confirm');
-    changed = true;
-  }
+  d.dot.style.left = `${nx * 100}%`;
+  d.dot.style.top = `${ny * 100}%`;
+  const rect = d.box.getBoundingClientRect();
+  const cx = rect.left + nx * rect.width;
+  const cy = rect.top + ny * rect.height;
+  board.pointer(cx, cy);
   for (const a of r.actions) {
-    if (a.type === 'click' && step.kind === 'click') {
-      feedback.beep('click');
-      if (i >= 0) practice.hit(i, 'click');
-      changed = true;
-    } else if (a.type === 'paused' || a.type === 'resumed' || a.type === 'state') {
+    if (a.type === 'click') {
+      const el = document.elementFromPoint(cx, cy);
+      const opts = { bubbles: true, cancelable: true, clientX: cx, clientY: cy };
+      if (!el || !d.box.contains(el)) feedback.beep(a.button === 'right' ? 'right' : 'click');
+      else if (a.button === 'right') el.dispatchEvent(new MouseEvent('contextmenu', { ...opts, button: 2 }));
+      else el.dispatchEvent(new MouseEvent('click', opts));
+    } else if (a.type === 'scroll') {
+      board.scroll(a.dir);
+    } else {
       apply([a]);
     }
   }
-  const now = practice.view();
-  if (changed || now.waitingForResume !== before.waitingForResume) renderPractice();
 }
 
 function renderPractice() {
-  const v = practice.view();
-  $('#practice-label').textContent = v.label;
-  $('#practice-dots').textContent = Array.from({ length: v.total }, (_, i) => (i < v.index ? '●' : i === v.index ? '◉' : '○')).join(' ');
-  const arena = $('#practice-arena');
-  const go2 = $('#practice-start');
+  if (!board) return;
+  const start = $('#practice-start');
   const skip = $('#practice-skip');
-  if (!practicing && !v.done) {
-    $('#practice-title').textContent = 'Practice';
-    $('#practice-text').textContent = 'A short warm-up before Nohands moves your real mouse. Your normal mouse keeps working.';
-    arena.innerHTML = '<div class="p-center"><div><b>🙂 Warm up first</b>4 short steps: look around, big clicks, small clicks, rest.</div></div>';
-    go2.textContent = 'Begin practice';
-    go2.classList.remove('hidden');
-    skip.textContent = 'Skip';
-    return;
-  }
-  if (v.done) {
-    if (practicing) finishPractice();
-    $('#practice-title').textContent = 'You are ready';
+  if (board.finished) {
+    if (!practiceDone) finishPractice();
+    practicing = false;
     $('#practice-text').textContent = 'Now Nohands can move your real mouse in every app. Press Start Nohands when you are ready: you get a 3-second countdown first.';
-    arena.innerHTML = '<div class="p-center"><div><b>🎉 Well done</b>Your normal mouse still works until you press Start Nohands.</div></div>';
-    go2.textContent = 'Start Nohands';
-    go2.classList.remove('hidden');
+    start.textContent = 'Start Nohands';
+    start.classList.remove('hidden');
     skip.textContent = 'Not now';
     return;
   }
-  go2.classList.add('hidden');
+  $('#practice-text').textContent = practicing
+    ? 'Your normal mouse keeps working. Only the dot in the box follows your head, so nothing else gets clicked.'
+    : 'A short warm-up before Nohands moves your real mouse. Your normal mouse keeps working.';
+  start.textContent = 'Begin practice';
+  start.classList.toggle('hidden', practicing);
   skip.textContent = 'Skip practice';
-  const s = v.step;
-  $('#practice-title').textContent = s.title;
-  $('#practice-text').textContent = `${s.text} Your normal mouse keeps working; only the dot in this box follows your head.`;
-  if (s.kind === 'pause') {
-    arena.innerHTML = `<div class="p-center"><div><b>${v.waitingForResume ? '😌 Resting…' : '😌 Close your eyes'}</b>${
-      v.waitingForResume ? 'Nice. Close your eyes again to go on.' : 'Close both eyes for 2 seconds.'}</div></div>`;
-    return;
-  }
-  arena.innerHTML =
-    s.spots
-      .map(([x, y], i) => `<span class="p-target ${s.size}${v.hits.includes(i) ? ' hit' : ''}" style="left:${x}%;top:${y}%">${
-        v.hits.includes(i) ? '✓' : s.kind === 'hover' ? '★' : i + 1}</span>`)
-      .join('') + '<span class="p-dot" id="practice-dot" aria-hidden="true"></span>';
 }
 
 function bindPractice() {
+  board = createMissionBoard({
+    root: $('#practice-board'),
+    getSettings: () => settings,
+    feedback: { beep: (k) => feedback.beep(k), toast: (t) => flash(t) },
+    onSetup: () => go('click'),
+    onFinished: () => setTimeout(renderPractice, 0),
+  });
+  board.render();
   $('#practice-start').onclick = () => {
-    const v = practice.view();
-    if (v.done) {
-      finishPractice();
-      startNohands();
-    } else openPractice();
+    if (board.finished) return startNohands();
+    openPractice();
   };
   $('#practice-skip').onclick = () => {
-    const wasDone = practice.view().done;
+    const wasDone = board.finished;
     finishPractice();
+    practicing = false;
     if (wasDone) return go('home');
     startNohands(); // skipped: straight to the 3-second countdown
   };
@@ -717,10 +755,18 @@ function bindUi() {
   }, 2000);
 
   document.addEventListener('click', (e) => {
+    const x = e.target.closest('[data-x]');
+    if (x) {
+      setSettings(assignGesture(settings, x.dataset.x, x.dataset.id));
+      renderGestureChoice();
+      return;
+    }
     const g = e.target.closest('[data-g]');
     if (g) {
       clickPicked = true;
-      setSettings({ faceClickGesture: g.dataset.g });
+      // the main click move cannot also be an extra action
+      const freed = Object.fromEntries(EXTRA_ACTIONS.filter((a) => settings[a.key] === g.dataset.g).map((a) => [a.key, '']));
+      setSettings({ ...freed, faceClickGesture: g.dataset.g });
       renderGestureChoice();
       return;
     }
