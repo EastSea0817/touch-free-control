@@ -352,3 +352,9 @@ so the centre moved down and the nose looked "higher" → cursor up.
 **Fix (AI generated, my decision):** default `cursorSpeed` 0.8 → 1.2 in `src/core/settings.js` (about 1/3 less head turn to reach the screen edge; kinder to a tired neck). A saved profile keeps its own speed, so existing users change it in Settings.
 **Checked by AI:** `npm.cmd test` → 207 passed (new in `tests/lowMovement.test.js`: with the default speed a 0.15 head turn reaches the screen edge, at the old 0.8 it does not). `npm.cmd run build` passes.
 **I still need to check:** Settings → Cursor speed 1.2× feels right on my webcam; scroll move in Chrome (not tested yet).
+
+## 2026-12-11 · Web: explain what "Hand gestures" does
+
+**My finding (Ben, live web link):** the setup step shows "Hand gestures: on/off" but never says what a hand gesture is.
+**Fix (AI generated):** `src/ui/screens/onboarding.js` (`optionLabels`) + `index.html`: the Dwell and Hand buttons now show a second line: "Keep the cursor still on a button for a moment (about 1 s) to click it." / "For people who can move a hand a little: show a fist to click, hold an open palm to pause." They also report on/off with `aria-pressed`.
+**Checked by AI:** `npm.cmd test` → 208 passed (new test in `tests/onboarding.test.js`); `npm.cmd run build` passes; screenshot of the setup step in the browser.

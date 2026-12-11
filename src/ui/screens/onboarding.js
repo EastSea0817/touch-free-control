@@ -5,6 +5,14 @@
 const FACE_MIN = 0.22;
 const FACE_MAX = 0.75;
 
+/** Text for the two extra-option buttons: on/off plus what the option actually does. */
+export function optionLabels(s) {
+  return {
+    dwell: { on: !!s.dwellEnabled, title: `Hold-still (dwell) click: ${s.dwellEnabled ? 'on' : 'off'}`, help: 'Keep the cursor still on a button for a moment (about 1 s) to click it.' },
+    hand: { on: !!s.handEnabled, title: `Hand gestures: ${s.handEnabled ? 'on' : 'off'}`, help: 'For people who can move a hand a little: show a fist to click, hold an open palm to pause.' },
+  };
+}
+
 export function cameraCheck(frame) {
   const face = frame?.face;
   if (!face) return { face: false, distance: null, center: null };
@@ -28,8 +36,12 @@ export function createOnboarding({ root, app }) {
   function render() {
     const s = app.settings;
     root.querySelectorAll('[data-gesture]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gesture === s.faceClickGesture)));
-    root.querySelector('#onb-dwell').textContent = `Hold-still (dwell) click: ${s.dwellEnabled ? 'on' : 'off'}`;
-    root.querySelector('#onb-hand').textContent = `Hand gestures: ${s.handEnabled ? 'on' : 'off'}`;
+    const labels = optionLabels(s);
+    for (const [id, l] of [['#onb-dwell', labels.dwell], ['#onb-hand', labels.hand]]) {
+      const b = root.querySelector(id);
+      b.replaceChildren(Object.assign(document.createElement('strong'), { textContent: l.title }), Object.assign(document.createElement('span'), { textContent: l.help }));
+      b.setAttribute('aria-pressed', String(l.on));
+    }
   }
 
   root.querySelectorAll('[data-onb-next]').forEach((b) => b.addEventListener('click', () => show(Math.min(3, step + 1))));

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cameraCheck } from '../src/ui/screens/onboarding.js';
+import { cameraCheck, optionLabels } from '../src/ui/screens/onboarding.js';
 
 const frame = (faceWidth, nose = { x: 0.5, y: 0.5 }) => ({ face: { pose: { yaw: 0, pitch: 0, faceWidth }, landmarks: { 1: nose } } });
 
@@ -15,5 +15,19 @@ describe('camera check', () => {
   it('checks that the face is near the middle', () => {
     expect(cameraCheck(frame(0.4)).center).toBe(true);
     expect(cameraCheck(frame(0.4, { x: 0.9, y: 0.5 })).center).toBe(false);
+  });
+});
+
+// Web test 2026-12-11: "Hand gestures: on" said nothing about what hand gestures do.
+describe('extra option labels', () => {
+  it('say on/off and explain what each option does', () => {
+    const off = optionLabels({ dwellEnabled: false, handEnabled: false });
+    expect(off.hand.title).toBe('Hand gestures: off');
+    expect(off.hand.help).toMatch(/fist.*click/i);
+    expect(off.hand.help).toMatch(/open palm.*pause/i);
+    expect(off.dwell.help).toMatch(/still/i);
+    const on = optionLabels({ dwellEnabled: true, handEnabled: true });
+    expect(on.hand).toMatchObject({ on: true, title: 'Hand gestures: on' });
+    expect(on.dwell.on).toBe(true);
   });
 });
