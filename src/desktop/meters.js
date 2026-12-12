@@ -2,7 +2,7 @@
 // Idea from Google Project Gameface's "Gesture size" slider with a live dot,
 // rebuilt here for my own gestures (winks, mouth, eyebrows) and thresholds.
 
-import { FACE_GESTURES, gestureLabel, EYES_SHUT } from '../input/gestures.js';
+import { FACE_GESTURES, gestureLabel, EYES_SHUT, fireLevel } from '../input/gestures.js';
 import { blendshapeValue, eyesClosedValue } from '../input/faceClick.js';
 
 export const GESTURE_HELP = Object.freeze({
@@ -40,7 +40,7 @@ export function gestureMeters(blendshapes, settings) {
     return [{ id: 'eyes', label: 'Both eyes closed (click when you open them)', value: num(eyesClosedValue(b)), threshold: settings.eyesClosedThreshold }];
   }
   const label = `${gestureLabel(settings.faceClickGesture)} (click)`;
-  return [{ id: 'face', label, value: num(blendshapeValue(b, settings.faceClickGesture)), threshold: settings.faceClickOn }];
+  return [{ id: 'face', label, value: num(blendshapeValue(b, settings.faceClickGesture)), threshold: fireLevel(settings.faceClickGesture, settings.faceClickOn) }];
 }
 
 /** dir +1 = harder to click (higher line), -1 = easier. Returns a NEW settings object. */

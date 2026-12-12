@@ -32,3 +32,7 @@
 .mb-skip { background: transparent; border: 2px solid var(--border); border-radius: 999px; padding: 6px 14px; font: inherit; color: inherit; cursor: pointer; min-height: 0; }
 .mb .hidden { display: none !important; }
 @media (max-width: 800px) { .mb { grid-template-columns: 1fr; } }
+
+/* inline move picker inside a mission (browser try-out) */
+.mb-pick { position: absolute; inset: 0; overflow: auto; padding: 16px; }
+.mb-pick p { margin: 0 0 10px; font-size: 1.05rem; }

@@ -5,14 +5,21 @@
 
 import './missions.css';
 import { createMissions, MISSIONS, bubbleLayout, abilities } from '../core/missions.js';
+import { createMoveMapper } from './moveMapper.js';
+import { gestureEmoji, gestureLabel } from '../input/gestures.js';
 
 const BEST_KEY = 'nohands.bubbleBest.v1';
 
-export function createMissionBoard({ root, getSettings, feedback, onSetup, onFinished }) {
+// onAssign(patch): if given, a missing right-click / scroll move is picked
+// right inside the mission box (browser try-out). Without it, a "Set it up"
+// button calls onSetup (desktop app). First tester (2026-12-11): jumping to
+// the Settings screen in the middle of practice was confusing.
+export function createMissionBoard({ root, getSettings, feedback, onSetup, onFinished, onAssign }) {
   const m = createMissions();
   let bubbles = bubbleLayout();
   let lastHover = null;
   let best = readBest();
+  let mapper = null;
 
   root.innerHTML = `
     <div class="mb">
@@ -65,6 +72,18 @@ export function createMissionBoard({ root, getSettings, feedback, onSetup, onFin
     $('#mb-note').textContent = '';
     $('#mb-skip').classList.toggle('hidden', !x.needs);
 
+    mapper = null;
+    if (x.needs && !can[x.needs] && onAssign) {
+      const key = x.needs === 'right' ? 'rightClickGesture' : 'scrollDownGesture';
+      const s = getSettings();
+      const why = x.needs === 'right'
+        ? (s.faceClickEnabled ? `Your click move (${gestureEmoji(s.faceClickGesture)} ${gestureLabel(s.faceClickGesture)}) only does a left click. ` : '') + 'Right click needs a different move. Pick one here and try it (or pick Wink as your click: right eye = right click).'
+        : 'Scrolling needs its own face move. Pick one here and try it.';
+      box.innerHTML = `<div class="mb-pick"><p>${why}</p><div class="move-mapper" id="mb-mapper"></div></div>`;
+      mapper = createMoveMapper({ host: box.querySelector('#mb-mapper'), keys: [key], getSettings, onChange: (patch) => { onAssign(patch); render(); } });
+      mapper.render();
+      return;
+    }
     if (x.needs && !can[x.needs]) {
       const what = x.needs === 'right' ? 'Right click' : 'Scroll down';
       box.innerHTML = `<div class="mb-center"><div><b>${x.emoji}</b>First pick a face move for <em>${what}</em> in Click gestures (More actions).<br />
@@ -164,6 +183,10 @@ export function createMissionBoard({ root, getSettings, feedback, onSetup, onFin
       const changed = m.observePause(p);
       if (changed) feedback?.toast?.('☑ Rest done!');
       if (changed || before !== m.view().waitingForResume) render();
+    },
+    /** Live strength of the picked moves (for the inline picker's bars). */
+    levels(l) {
+      mapper?.levels(l);
     },
     /** A scroll move. Returns true if the board used it (scroll hunt is open). */
     scroll(dir) {

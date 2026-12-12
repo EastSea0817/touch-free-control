@@ -7,14 +7,13 @@ describe('settings steps (used by the − / + buttons)', () => {
   });
 
   it('steps numbers and clamps to the range', () => {
-    let s = { ...DEFAULT_SETTINGS, dwellMs: 2800 };
-    s = stepSetting(s, 'dwellMs', 1);
-    expect(s.dwellMs).toBe(3000);
-    s = stepSetting(s, 'dwellMs', 1);
-    expect(s.dwellMs).toBe(3000);
-    s = stepSetting({ ...DEFAULT_SETTINGS, smoothing: 0.1 }, 'smoothing', -1);
-    expect(s.smoothing).toBe(0);
-    expect(stepSetting(s, 'smoothing', -1).smoothing).toBe(0);
+    let s = { ...DEFAULT_SETTINGS, winkHoldMs: 2800 };
+    s = stepSetting(s, 'winkHoldMs', 1);
+    expect(s.winkHoldMs).toBe(3000);
+    s = stepSetting(s, 'winkHoldMs', 1);
+    expect(s.winkHoldMs).toBe(3000);
+    s = stepSetting({ ...DEFAULT_SETTINGS, eyesPauseHoldMs: 1000 }, 'eyesPauseHoldMs', -1);
+    expect(s.eyesPauseHoldMs).toBe(1000);
   });
 
   it('avoids floating point noise', () => {
@@ -29,11 +28,11 @@ describe('settings steps (used by the − / + buttons)', () => {
 
   it('toggles booleans and cycles choices', () => {
     expect(stepSetting(DEFAULT_SETTINGS, 'sound').sound).toBe(!DEFAULT_SETTINGS.sound);
-    // the list now has every Gameface-style move; it wraps around at the ends
-    const a = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'browDown' }, 'faceClickGesture', 1);
+    // the list has only the reliable moves (smile last); it wraps around at the ends
+    const a = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'mouthSmile' }, 'faceClickGesture', 1);
     expect(a.faceClickGesture).toBe('wink');
     const b = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'wink' }, 'faceClickGesture', -1);
-    expect(b.faceClickGesture).toBe('browDown');
+    expect(b.faceClickGesture).toBe('mouthSmile');
     // extra actions skip moves that are already taken (never two actions on one move)
     const c = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'jawOpen', rightClickGesture: '' }, 'rightClickGesture', 1);
     expect(c.rightClickGesture).toBe('browInnerUp');

@@ -2,7 +2,7 @@
 // Values are starting points from webcam demos; the Settings screen (Phase 3)
 // will let the user change them, and profileStore saves them.
 
-import { FACE_GESTURES } from '../input/gestures.js';
+import { PICKABLE_GESTURES } from '../input/gestures.js';
 
 export const MEDIAPIPE_VERSION = '1.1.1'; // keep in sync with package.json
 
@@ -11,8 +11,13 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // 1 = full speed; lower = turn the head more for the same movement.
   // 1.2 after the Windows webcam test (2026-12-10): at 0.8 I had to turn my head
   // too far. Smaller head turns are kinder to a tired neck.
-  cursorSpeed: 1.2,
-  smoothing: 0.5, // 0 = raw/fast, 1 = very smooth/slow (maps to One Euro min cutoff)
+  // 1.0 after the first usability test (Yurim, 2026-12-11): at 1.2 the cursor
+  // was "too sensitive" and jumped while she aimed. downEase below makes up
+  // for it where the neck hurts most (looking down).
+  cursorSpeed: 1.0,
+  smoothing: 0.65, // 0 = raw/fast, 1 = very smooth/slow (maps to One Euro min cutoff); was 0.5
+  deadbandPx: 8, // the cursor ignores head wobble smaller than this (pixels)
+  downEase: 0.75, // looking down: 25% smaller nod reaches the bottom (hardest move for the neck)
   // Dwell click (fallback)
   dwellEnabled: true,
   dwellMs: 1200,
@@ -49,7 +54,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   handEnabled: false,
   handPauseHoldMs: 1500,
   // High-risk confirmation
-  confirmTimeoutMs: 6000,
+  confirmTimeoutMs: 10000, // was 6 s: too short to read the question (first test)
   // Rest for the neck ("5-minute neck" finding: every tester's neck was stiff by minute 5)
   breakNudge: true, // suggest a short rest after a few minutes of head work
   breakEveryMs: 4 * 60 * 1000, // minutes of actual head movement before the nudge (just under 5)
@@ -61,7 +66,14 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // Desktop app only: switch mouse control on as soon as the app opens.
   // Off by default: a new user starts with a normal mouse in hand (src/desktop/firstRun.js).
   startOnLaunch: false,
+  // Bumped when defaults change so much that old saved values should go.
+  settingsVersion: 2,
 });
+
+export const SETTINGS_VERSION = 2;
+// Saved before version 2: cursor speed 1.2 / smoothing 0.5 were too twitchy,
+// so these keys go back to the new defaults once.
+const RESET_ON_UPGRADE = Object.freeze(['cursorSpeed', 'smoothing', 'confirmTimeoutMs']);
 
 // Low-movement mode, in one place so it is easy to explain and test.
 // gain: the head range needed for the whole screen shrinks by this factor.
@@ -85,33 +97,65 @@ export function mergeSettings(saved) {
     for (const key of Object.keys(DEFAULT_SETTINGS)) {
       if (typeof saved[key] === typeof DEFAULT_SETTINGS[key]) out[key] = saved[key];
     }
+    if (saved.settingsVersion !== SETTINGS_VERSION) for (const key of RESET_ON_UPGRADE) out[key] = DEFAULT_SETTINGS[key];
   }
+  out.settingsVersion = SETTINGS_VERSION;
   return out;
 }
 
 // What the Settings screen can change. Every value is changed with big
-// − / + or toggle buttons, because sliders cannot be dragged with the
-// virtual cursor.
+// buttons, because sliders cannot be dragged with the virtual cursor.
+// Order: the settings people change most come first (first usability test:
+// "put cursor speed and the click move at the top").
+// type 'scale': five big buttons in a row, 1..5 (tester: "a 1-5 scale laid
+// out side by side instead of small - / + buttons").
+const pickable = PICKABLE_GESTURES.map((g) => [g.id, g.label]);
 export const SETTING_SPECS = Object.freeze([
-  { key: 'faceClickGesture', label: 'Click with', type: 'choice', options: [['wink', 'Winks'], ['eyesShut', 'Close eyes, then open'], ...FACE_GESTURES.map((g) => [g.id, g.label])] },
-  { key: 'rightClickGesture', label: 'Right click with', type: 'choice', options: [['', 'Off'], ...FACE_GESTURES.map((g) => [g.id, g.label])] },
-  { key: 'scrollDownGesture', label: 'Scroll down with', type: 'choice', options: [['', 'Off'], ...FACE_GESTURES.map((g) => [g.id, g.label])] },
-  { key: 'scrollUpGesture', label: 'Scroll up with', type: 'choice', options: [['', 'Off'], ...FACE_GESTURES.map((g) => [g.id, g.label])] },
-  { key: 'winkHoldMs', label: 'Wink hold time', type: 'number', min: 500, max: 3000, step: 250, unit: 's', scale: 1000, digits: 2 },
-  { key: 'winkSwapEyes', label: 'Swap left/right eye', type: 'bool' },
-  { key: 'faceClickOn', label: 'Mouth/eyebrow click threshold (higher = harder to click)', type: 'number', min: 0.3, max: 0.85, step: 0.05, digits: 2 },
-  { key: 'dwellEnabled', label: 'Hold-still (dwell) click', type: 'bool' },
-  { key: 'dwellMs', label: 'Dwell time', type: 'number', min: 600, max: 3000, step: 200, unit: 's', scale: 1000, digits: 1 },
+  { key: 'cursorSpeed', label: 'Cursor speed', type: 'scale', levels: [0.6, 0.8, 1.0, 1.2, 1.4], ends: ['slow', 'fast'] },
+  { key: 'faceClickGesture', label: 'Click with', type: 'choice', options: [['wink', 'Winks'], ['eyesShut', 'Close eyes, then open'], ...pickable] },
+  { key: 'rightClickGesture', label: 'Right click with', type: 'choice', options: [['', 'Off'], ...pickable] },
+  { key: 'scrollDownGesture', label: 'Scroll down with', type: 'choice', options: [['', 'Off'], ...pickable] },
+  { key: 'scrollUpGesture', label: 'Scroll up with', type: 'choice', options: [['', 'Off'], ...pickable] },
+  { key: 'smoothing', label: 'Cursor steadiness', type: 'scale', levels: [0.3, 0.5, 0.65, 0.8, 0.9], ends: ['quick', 'steady'] },
+  { key: 'dwellEnabled', label: 'Hold-still click (keep the cursor still on a button)', type: 'bool' },
+  { key: 'dwellMs', label: 'Hold-still time', type: 'scale', levels: [800, 1000, 1200, 1600, 2000], ends: ['short', 'long'] },
+  { key: 'sound', label: 'Sounds', type: 'bool' },
   { key: 'lowMovement', label: 'Low-movement mode (small head turns move the cursor further)', type: 'bool' },
   { key: 'breakNudge', label: 'Remind me to rest my neck', type: 'bool' },
   { key: 'breakEveryMs', label: 'Rest reminder after this much head work', type: 'number', min: 60000, max: 600000, step: 60000, unit: 'min', scale: 60000, digits: 0 },
   { key: 'restMs', label: 'Length of a neck rest', type: 'number', min: 10000, max: 60000, step: 5000, unit: 's', scale: 1000, digits: 0 },
-  { key: 'cursorSpeed', label: 'Cursor speed (lower = less sensitive)', type: 'number', min: 0.4, max: 1.6, step: 0.1, digits: 1 },
-  { key: 'smoothing', label: 'Cursor smoothing (higher = steadier, slower)', type: 'number', min: 0, max: 1, step: 0.1, digits: 1 },
+  { key: 'faceClickOn', label: 'Mouth/eyebrow click threshold (higher = harder to click)', type: 'number', min: 0.3, max: 0.85, step: 0.05, digits: 2 },
+  { key: 'winkHoldMs', label: 'Wink hold time', type: 'number', min: 500, max: 3000, step: 250, unit: 's', scale: 1000, digits: 2 },
+  { key: 'winkSwapEyes', label: 'Swap left/right eye', type: 'bool' },
   { key: 'eyesPauseHoldMs', label: 'Close both eyes to pause for', type: 'number', min: 1000, max: 4000, step: 500, unit: 's', scale: 1000, digits: 1 },
   { key: 'handEnabled', label: 'Extra, only if you can move a hand a little: hand gestures (fist = click, open palm = pause)', type: 'bool' },
-  { key: 'sound', label: 'Click sounds', type: 'bool' },
 ]);
+
+/** Which of the 5 levels (0..4) is closest to the value. */
+export function levelIndex(spec, value) {
+  let best = 0;
+  spec.levels.forEach((v, i) => {
+    if (Math.abs(v - value) < Math.abs(spec.levels[best] - value)) best = i;
+  });
+  return best;
+}
+
+/**
+ * Hold-still click is the safety net: with no face move picked it is the only
+ * way to click, so it cannot be switched off then (first test: switching it
+ * off in the guide left the tester unable to click anything).
+ */
+export function canTurnOffDwell(settings) {
+  return !!settings.faceClickEnabled;
+}
+
+/** Set a 'scale' setting to level i (0..4). Returns NEW settings. */
+export function setLevel(settings, key, i) {
+  const spec = SETTING_SPECS.find((s) => s.key === key);
+  if (!spec || spec.type !== 'scale') return settings;
+  const k = Math.min(spec.levels.length - 1, Math.max(0, i));
+  return { ...settings, [key]: spec.levels[k] };
+}
 
 const round = (v, digits = 4) => Math.round(v * 10 ** digits) / 10 ** digits;
 
@@ -123,6 +167,8 @@ export function stepSetting(settings, key, dir = 1) {
   const spec = SETTING_SPECS.find((s) => s.key === key);
   if (!spec) return settings;
   const next = { ...settings };
+  if (key === 'dwellEnabled' && settings.dwellEnabled && !canTurnOffDwell(settings)) return settings;
+  if (spec.type === 'scale') return setLevel(settings, key, levelIndex(spec, settings[key]) + (dir >= 0 ? 1 : -1));
   if (spec.type === 'bool') {
     next[key] = !settings[key];
   } else if (spec.type === 'choice') {
@@ -151,6 +197,7 @@ export function stepSetting(settings, key, dir = 1) {
 export function formatSetting(spec, value) {
   if (spec.type === 'bool') return value ? 'On' : 'Off';
   if (spec.type === 'choice') return spec.options.find(([id]) => id === value)?.[1] ?? String(value);
+  if (spec.type === 'scale') return `${levelIndex(spec, value) + 1} of ${spec.levels.length}`;
   const v = spec.scale ? value / spec.scale : value;
   return `${v.toFixed(spec.digits ?? 2)}${spec.unit ? ' ' + spec.unit : ''}`;
 }

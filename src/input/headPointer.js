@@ -110,10 +110,13 @@ export function poseToScreen(pose, range, screen) {
  * Cursor speed: 1 = the range reaches the screen edges; 0.5 = I must turn my
  * head twice as far for the same cursor movement (less sensitive).
  */
-export function scaleRange(r, speed = 1) {
+export function scaleRange(r, speed = 1, downEase = 1) {
   const k = 1 / Math.max(0.1, speed);
+  // downEase < 1: a smaller nod reaches the bottom of the screen. Looking down
+  // was the hardest move for the first tester's neck (2026-12-11).
+  const kd = k * Math.min(1, Math.max(0.4, downEase));
   const c = r.center;
-  return { center: c, left: c.yaw - (c.yaw - r.left) * k, right: c.yaw + (r.right - c.yaw) * k, up: c.pitch + (r.up - c.pitch) * k, down: c.pitch - (c.pitch - r.down) * k };
+  return { center: c, left: c.yaw - (c.yaw - r.left) * k, right: c.yaw + (r.right - c.yaw) * k, up: c.pitch + (r.up - c.pitch) * k, down: c.pitch - (c.pitch - r.down) * kd };
 }
 
 /** Recenter the default range around the user's resting pose. */

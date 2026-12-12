@@ -19,7 +19,7 @@ import { createSessionRecorder, addSession, describeSessions, diagnose, predictR
 import { loadStats, saveStats, clearStats } from '../data/statsStore.js';
 import { createRestCoach } from '../core/restCoach.js';
 import { restView, neckLabel, sameView } from './restView.js';
-import { FACE_GESTURES, EXTRA_ACTIONS, takenGestures, assignGesture } from '../input/gestures.js';
+import { PICKABLE_GESTURES, EXTRA_ACTIONS, takenGestures, assignGesture, fireLevel } from '../input/gestures.js';
 import { blendshapeValue } from '../input/faceClick.js';
 import { createMissionBoard } from '../ui/missionBoard.js';
 import { stepLabel, nextStep, shouldAutoStart, launchSettings, clickChoiceMade, START_COUNTDOWN_S } from './firstRun.js';
@@ -203,7 +203,8 @@ function apply(actions, clickAt = null) {
       flash('Paused. Nothing will be clicked and the cursor stays still.');
     } else if (a.type === 'resumed') {
       feedback.beep('resume');
-      flash('Resumed.');
+      flash('Resumed.');    } else if (a.type === 'eyeArmed') {
+      feedback.beep('armed'); // "open your eyes now" (close-eyes click)
     }
   }
 }
@@ -479,7 +480,7 @@ const GESTURE_EMOJI = Object.freeze({
 function renderGestureCards() {
   const host = $('#gesture-choice');
   if (host.childElementCount) return;
-  const cards = [...FACE_GESTURES.map((g) => ({ id: g.id, label: g.label, hint: g.hint })),
+  const cards = [...PICKABLE_GESTURES.map((g) => ({ id: g.id, label: g.label, hint: g.hint })),
     { id: 'wink', label: 'Wink', hint: 'Left eye = left click, right eye = right click.' },
     { id: 'eyesShut', label: 'Close eyes, then open', hint: 'Close both eyes to freeze the pointer, open them to click.' }];
   host.innerHTML = cards
@@ -491,7 +492,7 @@ function renderExtraMap() {
   const host = $('#extra-map');
   host.innerHTML = EXTRA_ACTIONS.map((a) => {
     const taken = takenGestures(settings, a.key);
-    const chips = [['', 'Off'], ...FACE_GESTURES.map((g) => [g.id, `${GESTURE_EMOJI[g.id]} ${g.label}`])]
+    const chips = [['', 'Off'], ...PICKABLE_GESTURES.map((g) => [g.id, `${GESTURE_EMOJI[g.id]} ${g.label}`])]
       .map(([id, label]) => `<button class="x-chip${settings[a.key] === id ? ' sel' : ''}" data-x="${a.key}" data-id="${id}"${id && taken.has(id) ? ' disabled title="Already used"' : ''}>${label}</button>`)
       .join('');
     return `<div class="x-row"><b>${a.emoji} ${a.label}</b><div class="x-chips">${chips}</div>${
@@ -505,7 +506,7 @@ function renderExtraMeters(bs) {
     if (!m || !settings[a.key]) continue;
     const v = blendshapeValue(bs, settings[a.key]) ?? 0;
     m.querySelector('.fill').style.width = `${Math.round(Math.min(1, v) * 100)}%`;
-    m.classList.toggle('pass', v >= settings.faceClickOn);
+    m.classList.toggle('pass', v >= fireLevel(settings[a.key], settings.faceClickOn));
   }
 }
 

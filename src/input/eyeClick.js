@@ -14,10 +14,23 @@ export function createEyeClick({ minMs = 500, maxMs = 1500, graceMs = 300 } = {}
   let cfg = { minMs, maxMs, graceMs };
   let since = null; // when the eyes closed
   let lostSince = null;
+  let wasArmed = false;
 
   function reset() {
     since = null;
     lostSince = null;
+    wasArmed = false;
+  }
+
+  // armed: opening the eyes now would click. armedNow: true only on the frame
+  // it becomes armed, so the app can play ONE "open your eyes now" sound
+  // (first tester, 2026-12-11: "I did not know when to open my eyes").
+  function armState(t) {
+    const held = t - since;
+    const armed = held >= cfg.minMs && held <= cfg.maxMs;
+    const armedNow = armed && !wasArmed;
+    wasArmed = armed;
+    return { armed, armedNow };
   }
 
   return {
@@ -27,31 +40,31 @@ export function createEyeClick({ minMs = 500, maxMs = 1500, graceMs = 300 } = {}
     reset,
     /**
      * @param closed true / false, or null when the face is not tracked
-     * @returns { locked, fired, progress } progress 0..1 toward a valid click
+     * @returns { locked, fired, progress, armed, armedNow } progress 0..1 toward a valid click
      */
     update(closed, t) {
       if (closed === null || closed === undefined) {
         // brief tracking loss: keep the state; a longer one cancels
-        if (since === null) return { locked: false, fired: false, progress: 0 };
+        if (since === null) return { locked: false, fired: false, progress: 0, armed: false, armedNow: false };
         if (lostSince === null) lostSince = t;
         if (t - lostSince > cfg.graceMs) {
           reset();
-          return { locked: false, fired: false, progress: 0 };
+          return { locked: false, fired: false, progress: 0, armed: false, armedNow: false };
         }
-        return { locked: true, fired: false, progress: progressAt(t) };
+        return { locked: true, fired: false, progress: progressAt(t), armed: wasArmed, armedNow: false };
       }
       lostSince = null;
       if (closed) {
         if (since === null) since = t;
-        return { locked: true, fired: false, progress: progressAt(t) };
+        return { locked: true, fired: false, progress: progressAt(t), ...armState(t) };
       }
       // eyes open
-      if (since === null) return { locked: false, fired: false, progress: 0 };
+      if (since === null) return { locked: false, fired: false, progress: 0, armed: false, armedNow: false };
       const held = t - since;
       reset();
       const fired = held >= cfg.minMs && held <= cfg.maxMs;
       // on the click frame the pointer is still locked, so it clicks where it was
-      return { locked: fired, fired, progress: 0 };
+      return { locked: fired, fired, progress: 0, armed: false, armedNow: false };
     },
   };
 
