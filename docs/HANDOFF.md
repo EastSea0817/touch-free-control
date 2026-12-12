@@ -3,6 +3,9 @@
 Branch: `claude/project-thread-d7vuzk` · PR #12 (includes PR #11 v0.5.2).
 Demo Day: **Sun Dec 13, 17:00 PT** (Ben presents first). Canvas submission: **Sat Dec 12, 23:59 PT**.
 
+## Update v0.6.2 (2026-12-12): fixes from usability test 2 (Sayeong)
+`docs/interview2-sayeong.md`. Sticky buttons (22 px), easier tilt up, top bar fix, calibration arrows, clearer guide text, big smile hidden, longer news. Tests: 255 pass.
+
 ## Update v0.6.1 (2026-12-11): fixes from usability test 1 (Yurim)
 Findings, quotes and the change table: `docs/interview1-yurim.md`. Code list: `AI_USE_LOG.md` (last entry).
 Calmer cursor + dead zone, smaller nod down, "open now" pings for the close-eyes click, hold-still click always on until a face move is picked,

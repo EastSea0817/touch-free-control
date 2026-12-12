@@ -12,9 +12,11 @@
 // hardly recognised, so they are hidden.
 export const FACE_GESTURES = Object.freeze([
   { id: 'jawOpen', label: 'Open mouth', emoji: '\u{1F62E}', hint: 'Hold your mouth open briefly.', pickable: true },
-  { id: 'browInnerUp', label: 'Raise eyebrows', emoji: '\u{1F928}', hint: 'Raise your eyebrows and hold them briefly.', pickable: true },
+  // test 2: hard to see with small eyes or hair over the brows, so the hint says so
+  { id: 'browInnerUp', label: 'Raise eyebrows', emoji: '\u{1F928}', hint: 'Raise your eyebrows in one quick move. Hard to see with hair over the brows: then pick another move.', pickable: true },
   { id: 'mouthPucker', label: 'Pucker lips', emoji: '\u{1F617}', hint: 'Push your lips forward like a kiss.', pickable: true, minLevel: 0.6 },
-  { id: 'mouthSmile', label: 'Big smile', emoji: '\u{1F601}', hint: 'Smile very wide for a moment (a normal smile is ignored).', pickable: true, minLevel: 0.8 },
+  // hidden after test 2: even a big smile was not recognised from a normal distance
+  { id: 'mouthSmile', label: 'Big smile', emoji: '\u{1F601}', hint: 'Smile very wide for a moment (a normal smile is ignored).', pickable: false, minLevel: 0.8 },
   { id: 'mouthLeft', label: 'Mouth to one side', emoji: '\u{1F60F}', hint: 'Pull your mouth to the left for a moment.', pickable: false },
   { id: 'mouthRight', label: 'Mouth to other side', emoji: '\u{1F60F}', hint: 'Pull your mouth to the right for a moment.', pickable: false },
   { id: 'browDown', label: 'Lower eyebrows', emoji: '\u{1F620}', hint: 'Frown: pull your eyebrows down.', pickable: false },

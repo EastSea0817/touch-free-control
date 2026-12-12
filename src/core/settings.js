@@ -18,6 +18,11 @@ export const DEFAULT_SETTINGS = Object.freeze({
   smoothing: 0.65, // 0 = raw/fast, 1 = very smooth/slow (maps to One Euro min cutoff); was 0.5
   deadbandPx: 8, // the cursor ignores head wobble smaller than this (pixels)
   downEase: 0.75, // looking down: 25% smaller nod reaches the bottom (hardest move for the neck)
+  upEase: 0.85, // looking up: 15% smaller tilt reaches the top (test 2: top corners hurt the chin)
+  // Sticky buttons (test 2: "clickable things could pull the cursor a bit more";
+  // the cursor kept drifting while clicking). Over a button the dead zone grows
+  // to this size, so small head moves do not slide the cursor off it.
+  stickyPx: 22,
   // Dwell click (fallback)
   dwellEnabled: true,
   dwellMs: 1200,

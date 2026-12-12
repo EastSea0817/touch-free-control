@@ -293,8 +293,10 @@ function renderCalibration(r) {
   dot.style.left = `${r.step.screen.x * innerWidth}px`;
   dot.style.top = `${r.step.screen.y * innerHeight}px`;
   $('#cal-step').textContent = `${calibration.stepIndex + 1} / 5`;
+  // arrows show where to look (second tester: "make the direction obvious")
+  $('#cal-arrow').textContent = r.step.arrow;
   $('#cal-msg').textContent = r.waitingForMove
-    ? `Turn your head toward ${r.step.label}.`
+    ? `Turn your head toward ${r.step.label} and look straight at the circle.`
     : `Hold still while looking at ${r.step.label}…`;
   $('#cal-ring').style.strokeDashoffset = String(188.5 * (1 - r.progress));
 }
@@ -436,7 +438,8 @@ function renderRest(out, frame) {
     debugLog.add('restNudge', `${(r.workMs / 60000).toFixed(1)} min`);
     $('#nudge-text').textContent =
       `Your head has worked for about ${Math.max(1, Math.round(r.workMs / 60000))} min. ` +
-      `Close both eyes for 2 s to pause and rest for ${Math.round(settings.restMs / 1000)} s.`;
+      `Close both eyes for 2 s to pause and rest for ${Math.round(settings.restMs / 1000)} s. ` +
+      'Tip: sit back and tuck your chin in a little.';
     feedback.beep('confirm');
     showNudge(true);
   }
@@ -694,6 +697,7 @@ function setupScreens() {
     feedback: { beep: (k) => feedback.beep(k), toast: (t) => feedback.toast(t) },
     onSetup: () => router.go('settings'),
     onAssign: (patch) => app.updateSettings(patch),
+    onHome: () => router.go('home'),
   });
   $('#home-lowmove').addEventListener('click', () => app.setLowMovement(!settings.lowMovement));
   $('#nudge-later').addEventListener('click', () => {

@@ -14,7 +14,7 @@ const BEST_KEY = 'nohands.bubbleBest.v1';
 // right inside the mission box (browser try-out). Without it, a "Set it up"
 // button calls onSetup (desktop app). First tester (2026-12-11): jumping to
 // the Settings screen in the middle of practice was confusing.
-export function createMissionBoard({ root, getSettings, feedback, onSetup, onFinished, onAssign }) {
+export function createMissionBoard({ root, getSettings, feedback, onSetup, onFinished, onAssign, onHome }) {
   const m = createMissions();
   let bubbles = bubbleLayout();
   let lastHover = null;
@@ -61,7 +61,9 @@ export function createMissionBoard({ root, getSettings, feedback, onSetup, onFin
       const time = v.lastTime ? ` Bubble pop: ${(v.lastTime / 1000).toFixed(1)} s.` : '';
       $('#mb-title').textContent = '🎉 All missions done';
       $('#mb-task').textContent = `You know every move now.${time} Rest whenever your neck asks for it.`;
-      box.innerHTML = '<div class="mb-center"><div><b>🏆</b>Well done!</div></div>';
+      // test 2: say what to do next (Home or Settings) at the end
+      box.innerHTML = `<div class="mb-center"><div><b>\u{1F3C6}</b>Well done!<br /><span class="mb-next">Next: try the other practice pages from Home, or fine-tune your moves in Settings.</span>
+        <div class="mb-end">${onHome ? '<button class="mb-btn" id="mb-home" data-clickable>\u{1F3E0} Home</button>' : ''}${onSetup ? '<button class="mb-btn" id="mb-setup" data-clickable>\u2699\uFE0F Settings</button>' : ''}</div></div></div>`;
       $('#mb-skip').classList.add('hidden');
       onFinished?.();
       return;
@@ -108,7 +110,7 @@ export function createMissionBoard({ root, getSettings, feedback, onSetup, onFin
       const rows = ['🌳 Tree', '🌷 Flower', '🚲 Bike', '☕ Coffee', '📚 Books', '🎈 Balloon', '🍎 Apple', '🎵 Music', '⚽ Ball', '🌙 Moon', '🧦 Socks', '🪴 Plant'];
       box.innerHTML = `<div class="mb-scroll" id="mb-scroll">${rows.map((r) => `<div class="mb-row">${r}</div>`).join('')}
         <div class="mb-row cat">${target(0, 50, 50, 96, '🐱', false, 'cat')}<span>Found me!</span></div></div>`;
-      $('#mb-note').textContent = 'Point inside the list and use your scroll-down move.';
+      $('#mb-note').textContent = 'Point inside the list and use your scroll-down move. When you see the cat, click it.';
     } else if (x.id === 'rest') {
       box.innerHTML = `<div class="mb-center"><div><b>${v.waitingForResume ? '😴' : '😌'}</b>${
         v.waitingForResume ? 'Resting… close your eyes again to go on.' : 'Close both eyes for 2 seconds.'}</div></div>`;
@@ -145,6 +147,7 @@ export function createMissionBoard({ root, getSettings, feedback, onSetup, onFin
       return render();
     }
     if (e.target.closest('#mb-setup')) return onSetup?.();
+    if (e.target.closest('#mb-home')) return onHome?.();
     if (e.target.closest('#mb-skip')) {
       m.skip();
       return render();

@@ -6,11 +6,11 @@
 import { averagePose, rangeFromCalibration } from './headPointer.js';
 
 export const CALIBRATION_STEPS = Object.freeze([
-  { id: 'center', label: 'the centre', dir: { x: 0, y: 0 }, screen: { x: 0.5, y: 0.5 } },
-  { id: 'topLeft', label: 'the top-left corner', dir: { x: -1, y: 1 }, screen: { x: 0.08, y: 0.1 } },
-  { id: 'topRight', label: 'the top-right corner', dir: { x: 1, y: 1 }, screen: { x: 0.92, y: 0.1 } },
-  { id: 'bottomRight', label: 'the bottom-right corner', dir: { x: 1, y: -1 }, screen: { x: 0.92, y: 0.9 } },
-  { id: 'bottomLeft', label: 'the bottom-left corner', dir: { x: -1, y: -1 }, screen: { x: 0.08, y: 0.9 } },
+  { id: 'center', arrow: '\u2299', label: 'the centre', dir: { x: 0, y: 0 }, screen: { x: 0.5, y: 0.5 } },
+  { id: 'topLeft', arrow: '\u2196', label: 'the top-left corner', dir: { x: -1, y: 1 }, screen: { x: 0.08, y: 0.1 } },
+  { id: 'topRight', arrow: '\u2197', label: 'the top-right corner', dir: { x: 1, y: 1 }, screen: { x: 0.92, y: 0.1 } },
+  { id: 'bottomRight', arrow: '\u2198', label: 'the bottom-right corner', dir: { x: 1, y: -1 }, screen: { x: 0.92, y: 0.9 } },
+  { id: 'bottomLeft', arrow: '\u2199', label: 'the bottom-left corner', dir: { x: -1, y: -1 }, screen: { x: 0.08, y: 0.9 } },
 ]);
 
 export function createCalibration({ holdMs = 1000, stillTolerance = 0.015, minMoveYaw = 0.03, minMovePitch = 0.02 } = {}) {
