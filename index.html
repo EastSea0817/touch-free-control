@@ -18,7 +18,7 @@
         <span class="ind" id="ind-face"><span class="ind-name">Face</span></span>
         <span class="ind" id="ind-click"><span class="ind-name">Click</span><span class="meter"><span class="fill"></span><span class="mark"></span></span></span>
         <span class="ind" id="ind-eyes"><span class="ind-name">Eyes closed</span><span class="meter"><span class="fill"></span></span></span>
-        <span class="ind" id="ind-neck" title="Neck clock: minutes of head work since your last rest"><span class="ind-name">Neck</span><span class="meter"><span class="fill"></span></span></span>
+        <span class="ind" id="ind-neck" title="Neck clock: minutes of head work since your last rest. When it is full, Nohands suggests a rest."><span class="ind-name">⏰ Neck rest</span><span class="meter"><span class="fill"></span></span></span>
         <span class="ind hidden" id="ind-hand"><span class="ind-name">Hand</span></span>
       </div>
       <div class="moves-summary" id="moves-summary" aria-live="polite" title="Which face move does what right now"></div>
@@ -55,6 +55,7 @@
             <li id="chk-center"><span class="mark">…</span> Your face is near the middle of the camera view</li>
           </ul>
           <p class="hint">Tips: put a light in front of you (not behind), and place the camera at about eye level. Look at the preview in the bottom-right corner.</p>
+          <p class="hint posture-tip">🙂↩️ <strong>Sit back and tuck your chin in a little.</strong> Turn your head; do not push your face toward the screen. This is kinder to your neck.</p>
           <div class="row">
             <button class="btn btn-big" data-onb-back>Back</button>
             <button class="btn btn-big btn-primary" data-onb-next>Next</button>
@@ -67,12 +68,13 @@
             <button class="btn btn-choice" data-gesture="wink"><span class="choice-icon" aria-hidden="true">😉</span><strong>Wink</strong><span>Left eye = click, right eye = right click</span></button>
             <button class="btn btn-choice" data-gesture="jawOpen"><span class="choice-icon" aria-hidden="true">😮</span><strong>Open mouth</strong><span>Open wide for a moment</span></button>
             <button class="btn btn-choice" data-gesture="browInnerUp"><span class="choice-icon" aria-hidden="true">🤨</span><strong>Raise eyebrows</strong><span>Lift them for a moment</span></button>
-            <button class="btn btn-choice" data-gesture="eyesShut"><span class="choice-icon" aria-hidden="true">😌</span><strong>Close eyes, then open</strong><span>Close both eyes ~1 s to freeze the cursor, open them to click</span></button>
+            <button class="btn btn-choice" data-gesture="eyesShut"><span class="choice-icon" aria-hidden="true">😌</span><strong>Close eyes, then open</strong><span>Closing the eyes freezes the cursor, so it cannot drift off the button. A ping tells you when to open them: that clicks. Best if the cursor wobbles.</span></button>
           </div>
-          <p class="hint">⏳ Hold-still click is always on as a backup: keep the cursor still on a button for about 1 second to press it. You can change its time in Settings.</p>
+          <p class="hint">⏳ <strong>Hold-still click is on by default:</strong> keep the cursor still on a button for about 1 second and it is pressed, even without a face move. You can change its time in Settings.</p>
           <h2>More moves (optional)</h2>
           <div class="move-mapper" id="onb-moves"></div>
           <p class="hint">Pause any time: close both eyes for 2 seconds (low falling sound). Do it again to resume.</p>
+          <p class="hint">⏰ Every few minutes of head work (about 4), Nohands suggests a short neck rest. The "Neck rest" bar at the top fills up until then. You can change the time in Settings.</p>
           <div class="row">
             <button class="btn btn-big" data-onb-back>Back</button>
             <button class="btn btn-big btn-primary" id="onb-calibrate">Fit the cursor to me (calibrate)</button>
@@ -191,6 +193,7 @@
           <button class="btn btn-big" id="news-back">← Back to the news</button>
           <h1 id="article-title"></h1>
           <p class="article-body" id="article-body"></p>
+          <button class="btn btn-big" id="news-back-end">← Back to the news</button>
         </article>
       </section>
 
@@ -278,7 +281,7 @@
     <div id="calibration" class="calibration hidden" aria-live="polite">
       <div class="cal-dot" id="cal-dot"><svg viewBox="0 0 80 80"><circle class="ring-bg" cx="40" cy="40" r="30" /><circle class="ring" id="cal-ring" cx="40" cy="40" r="30" /></svg></div>
       <div class="cal-text">
-        <h2>Calibration <span id="cal-step"></span></h2>
+        <h2><span class="cal-arrow" id="cal-arrow" aria-hidden="true"></span> Calibration <span id="cal-step"></span></h2>
         <p id="cal-msg"></p>
         <p class="hint">Use a comfortable range: you should be able to reach every corner without strain. Close both eyes for 2 seconds to cancel.</p>
       </div>

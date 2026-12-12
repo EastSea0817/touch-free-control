@@ -36,3 +36,9 @@
 /* inline move picker inside a mission (browser try-out) */
 .mb-pick { position: absolute; inset: 0; overflow: auto; padding: 16px; }
 .mb-pick p { margin: 0 0 10px; font-size: 1.05rem; }
+
+/* test 2: "Skip this one" was too small to hit with the head */
+.mb-skip { min-height: 64px; min-width: 160px; padding: 10px 22px; font-size: 1.05rem; font-weight: 600; }
+.mb-end { display: flex; gap: 24px; justify-content: center; margin-top: 16px; }
+.mb-next { display: block; font-size: 1rem; font-weight: 400; margin-top: 8px; }
+.mb-end .mb-btn { min-height: 64px; min-width: 140px; }

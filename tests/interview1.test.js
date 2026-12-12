@@ -30,7 +30,7 @@ describe('cursor: calmer and steadier (tester: "too sensitive")', () => {
   });
 
   it('engine: a still head with tiny jitter keeps the cursor still on a button', () => {
-    const engine = createInputEngine({ settings: { ...DEFAULT_SETTINGS, dwellEnabled: false }, screen, hitTest: noHit });
+    const engine = createInputEngine({ settings: { ...DEFAULT_SETTINGS, dwellEnabled: false }, screen, hitTest: button });
     let out;
     for (let t = 0; t < 2000; t += 33) out = engine.process({ t, face: { pose: { yaw: 0, pitch: 0 }, blendshapes: {} }, hand: null });
     const rest = out.cursor;
@@ -101,7 +101,8 @@ describe('close-eyes click: a sound tells me when to open', () => {
 describe('face moves: touchy ones are stricter, unreliable ones hidden', () => {
   it('mouth-to-side and lower-eyebrows are not offered; the reliable ones are', () => {
     const ids = PICKABLE_GESTURES.map((g) => g.id);
-    expect(ids).toEqual(expect.arrayContaining(['jawOpen', 'browInnerUp', 'mouthPucker', 'mouthSmile']));
+    expect(ids).toEqual(expect.arrayContaining(['jawOpen', 'browInnerUp', 'mouthPucker']));
+    expect(ids).not.toContain('mouthSmile'); // hidden after test 2 (not recognised from a normal distance)
     for (const hidden of ['mouthLeft', 'mouthRight', 'browDown']) expect(ids).not.toContain(hidden);
     expect(SETTING_SPECS.find((s) => s.key === 'scrollUpGesture').options.map(([id]) => id)).not.toContain('browDown');
   });

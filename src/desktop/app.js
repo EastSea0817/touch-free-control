@@ -468,8 +468,8 @@ function stepCalibration(face, t) {
   $('#cal-msg').textContent = !face
     ? 'I cannot see your face.'
     : r.waitingForMove
-      ? `Turn your head toward ${r.step.label}.`
-      : `Hold still… (${calibration.stepIndex + 1} / 5)`;
+      ? `${r.step.arrow} Turn your head toward ${r.step.label} and look straight at the circle.`
+      : `${r.step.arrow} Hold still… (${calibration.stepIndex + 1} / 5)`;
 }
 
 // ---------- gesture choice and meters ----------

@@ -398,3 +398,18 @@ so the centre moved down and the nose looked "higher" → cursor up.
 - Top bar: Back button (`src/ui/router.js` `back()`), "which move does what" line. Clear labels on scroll buttons and on the target task (`index.html`, `src/styles.css`).
 **Checked by AI:** `npm.cmd test` → 247 passed (new `tests/interview1.test.js`, 24 tests; `tests/settings.test.js`, `tests/lowMovement.test.js`, `tests/restView.test.js`, `tests/desktop.test.js` updated). `npm.cmd run build` passes. In the browser (`?dev=1`, no camera): guide step 3 shows the move rows, Skip opens the missions, the right-click mission shows the inline picker and then the gift, Settings shows 1–5 buttons and saves, Back returns to the previous screen, no console errors.
 **I still need to check with my camera:** cursor feels calmer and still reaches every edge; looking down is easier; the two pings come before I open my eyes and sound different from pause; a normal smile does not scroll; the move bars fill while I make a move.
+
+## 2026-12-12 · v0.6.2: fixes from usability test 2 (Sayeong)
+
+**Source:** my recorded 17-minute test with Sayeong (Clova Note transcript). Findings and quotes: `docs/interview2-sayeong.md`.
+**Fix (AI generated, from the problems in the recording):**
+- Sticky buttons: `src/core/inputEngine.js` (bigger dead zone while over a clickable thing), setting `stickyPx` 22 in `src/core/settings.js`.
+- Smaller tilt up: `src/input/headPointer.js` (`scaleRange` `upEase`), setting `upEase` 0.85.
+- Top bar really stays on top now: `src/styles.css` (`min-height` instead of `height` on html/body; the v0.6.1 sticky bar left with a one-screen-tall body).
+- Calibration arrows: `src/input/calibration.js` (`arrow` per step), `src/main.js`, `index.html`, `src/desktop/app.js`.
+- Guide text: hold-still click is on by default, posture tip, neck-rest explanation, close-eyes card explains the cursor freeze and ping (`index.html`); rest reminder adds the chin tip (`src/main.js`); "⏰ Neck rest" label.
+- Big smile hidden, eyebrow hint mentions hair (`src/input/gestures.js`).
+- Missions: bigger Skip button, "CLICK the cat", end screen with Home / Settings (`src/ui/missionBoard.js`, `src/ui/missions.css`, `src/core/missions.js`).
+- Longer made-up news stories + Back button at the bottom (`src/ui/screens/news.js`, `index.html`).
+**Checked by AI:** `npm.cmd test` → 255 passed (new `tests/interview2.test.js`; `tests/interview1.test.js`, `tests/settings.test.js` updated for the hidden smile). `npm.cmd run build` passes. Browser (`?dev=1`): after scrolling Settings 1776 px the top bar is still at the top.
+**I still need to check with my camera:** the cursor holds on a button while I open my mouth; top corners are easier; calibration arrows show.

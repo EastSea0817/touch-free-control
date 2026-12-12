@@ -28,11 +28,11 @@ describe('settings steps (used by the − / + buttons)', () => {
 
   it('toggles booleans and cycles choices', () => {
     expect(stepSetting(DEFAULT_SETTINGS, 'sound').sound).toBe(!DEFAULT_SETTINGS.sound);
-    // the list has only the reliable moves (smile last); it wraps around at the ends
-    const a = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'mouthSmile' }, 'faceClickGesture', 1);
+    // the list has only the reliable moves (pucker last); it wraps around at the ends
+    const a = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'mouthPucker' }, 'faceClickGesture', 1);
     expect(a.faceClickGesture).toBe('wink');
     const b = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'wink' }, 'faceClickGesture', -1);
-    expect(b.faceClickGesture).toBe('mouthSmile');
+    expect(b.faceClickGesture).toBe('mouthPucker');
     // extra actions skip moves that are already taken (never two actions on one move)
     const c = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'jawOpen', rightClickGesture: '' }, 'rightClickGesture', 1);
     expect(c.rightClickGesture).toBe('browInnerUp');

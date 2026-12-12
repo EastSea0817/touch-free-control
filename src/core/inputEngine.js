@@ -40,6 +40,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
   const eyeClick = createEyeClick(eyeClickOpts(cfg));
 
   let cursor = { x: screen.width / 2, y: screen.height / 2 };
+  let onButton = false; // was the cursor over something clickable last frame?
 
   function currentRange() {
     return userRange || autoRange || DEFAULT_RANGE;
@@ -137,11 +138,14 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
           if (centerSamples.length >= AUTO_CENTER_FRAMES) autoRange = rangeAroundCenter(averagePose(centerSamples));
         }
         if (moveCursor && !clickLock) {
-          const target = poseToScreen(face.pose, scaleRange(currentRange(), motion.cursorSpeed, cfg.downEase ?? 1), screen);
+          const target = poseToScreen(face.pose, scaleRange(currentRange(), motion.cursorSpeed, cfg.downEase ?? 1, cfg.upEase ?? 1), screen);
+          // sticky buttons: a bigger dead zone while over something clickable
+          deadband.setRadius(onButton ? Math.max(cfg.deadbandPx ?? 0, cfg.stickyPx ?? 0) : cfg.deadbandPx ?? 0);
           cursor = deadband.filter(smoother.filter(target, t));
         }
       }
       const hit = hitTest(cursor);
+      onButton = !!hit?.clickable;
       const paused = controller.state === STATE.PAUSED;
 
       // 2. Dwell (fallback click). Never runs while paused.
