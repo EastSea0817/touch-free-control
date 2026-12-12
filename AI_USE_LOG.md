@@ -382,3 +382,19 @@ so the centre moved down and the nose looked "higher" → cursor up.
 **Built (AI generated):** `src/input/eyeClick.js` (pure state machine), `src/core/inputEngine.js` (pointer lock + click), `src/input/gestures.js` (`EYES_SHUT`), `src/core/settings.js` (`eyeClickMinMs`, `eyeClickMaxMs`, "Click with" option; hand-gesture setting relabelled "only if you can move a hand a little"), desktop card 😌 + meter (`src/desktop/app.js`, `src/desktop/meters.js`), web step 3 card 😌; the hand-gesture card is removed from web step 3 (still in Settings).
 **Checked by AI:** `npm.cmd test` → 223 passed (new `tests/eyeClick.test.js`: blink ignored, 0.8 s close clicks once, pointer locked, 2 s close pauses without clicking, 10 s of looking around with blinks never clicks, meter/hint). `npm.cmd run build` passes. Web step 3 checked in a browser (pick card → hint explains the move).
 **I still need to check with my camera:** the pointer stays put while my eyes are closed and the click lands there; normal blinking never clicks; 2 s close still pauses.
+
+## 2026-12-11 · v0.6.1: fixes from usability test 1 (Yurim)
+
+**Source:** my recorded 34-minute test with Yurim (Clova Note transcript). Findings and quotes: `docs/interview1-yurim.md`.
+**Fix (AI generated, from my list of problems in the recording):**
+- Calmer cursor: `src/core/settings.js` (speed 1.0, smoothing 0.65, `deadbandPx` 8, settings version 2 resets old twitchy values once), `src/input/smoothing.js` (`createDeadband`), `src/core/inputEngine.js`.
+- Smaller nod to look down: `src/input/headPointer.js` (`scaleRange` `downEase`), setting `downEase` 0.75.
+- Close-eyes click "open now" sound: `src/input/eyeClick.js` (`armed`, `armedNow`), engine action `eyeArmed`, `src/ui/feedback.js` (`beepPattern`: two high pings vs. slow low falling pause tones), `src/main.js`, `src/desktop/app.js`.
+- Hold-still click is the safety net: removed from the guide, cannot be switched off with no face move (`canTurnOffDwell`).
+- Confirm timeout 6 s → 10 s.
+- Face moves: `src/input/gestures.js` (emoji, `minLevel`: big smile 0.8, pucker 0.6; mouth-to-side and lower-eyebrows hidden: `PICKABLE_GESTURES`; `fireLevel`, `moveChoices`, `movesSummary`), `src/core/gestureMap.js`, desktop lists and meters.
+- One-screen move picker: `src/ui/moveMapper.js`, used in guide step 3, Settings and inside practice missions (`src/ui/missionBoard.js` `onAssign`). Practice missions open right after the guide.
+- Settings: 1–5 scale buttons (`type: 'scale'`, `setLevel`, `levelIndex`), cursor speed and moves first (`src/ui/screens/settings.js`).
+- Top bar: Back button (`src/ui/router.js` `back()`), "which move does what" line. Clear labels on scroll buttons and on the target task (`index.html`, `src/styles.css`).
+**Checked by AI:** `npm.cmd test` → 247 passed (new `tests/interview1.test.js`, 24 tests; `tests/settings.test.js`, `tests/lowMovement.test.js`, `tests/restView.test.js`, `tests/desktop.test.js` updated). `npm.cmd run build` passes. In the browser (`?dev=1`, no camera): guide step 3 shows the move rows, Skip opens the missions, the right-click mission shows the inline picker and then the gift, Settings shows 1–5 buttons and saves, Back returns to the previous screen, no console errors.
+**I still need to check with my camera:** cursor feels calmer and still reaches every edge; looking down is easier; the two pings come before I open my eyes and sound different from pause; a normal smile does not scroll; the move bars fill while I make a move.

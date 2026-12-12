@@ -292,3 +292,20 @@ h2 { font-size: 1.35rem; margin: 0 0 8px; }
 .task-targets .target { min-height: 120px; }
 #screen-task .row { gap: 48px; margin-top: 12px; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* First usability test fixes (2026-12-11) */
+.moves-summary { flex: 1 1 260px; font-size: 0.95rem; font-weight: 600; color: var(--muted); }
+.move-mapper { display: grid; gap: 16px; margin: 12px 0 20px; }
+.mm-row { background: var(--surface); border: 2px solid var(--border); border-radius: 12px; padding: 10px 16px; }
+.mm-head { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; font-size: 1.1rem; }
+.mm-meter { position: relative; width: 140px; height: 12px; border-radius: 6px; background: var(--border); overflow: hidden; }
+.mm-meter .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); }
+.mm-meter.off { opacity: 0.3; }
+.mm-chips { display: flex; flex-wrap: wrap; gap: 20px; }
+.mm-chip { min-width: 120px; min-height: 72px; flex-direction: column; gap: 2px; }
+.mm-chip .mm-emoji { font-size: 1.8rem; line-height: 1; }
+.mm-chip small { font-weight: 400; color: var(--muted); }
+.setting-scale .scale { display: flex; gap: 16px; flex-wrap: wrap; }
+.setting-row .scale-btn { min-width: 84px; min-height: 72px; flex-direction: column; gap: 0; font-size: 1.3rem; }
+.scale-btn small { font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+.scroll-buttons .btn { line-height: 1.15; }

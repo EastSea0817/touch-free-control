@@ -109,7 +109,9 @@ describe('desktop settings for rest', () => {
     expect(s.breakNudge).toBe(true);
     expect(s.breakEveryMs).toBe(240000);
     expect(s.lowMovement).toBe(false);
-    expect(s.cursorSpeed).toBe(1.2);
+    // saved before settings version 2: the twitchy 1.2 goes back to the calmer default once
+    expect(s.cursorSpeed).toBe(1);
+    expect(mergeSettings({ cursorSpeed: 1.2, settingsVersion: 2 }).cursorSpeed).toBe(1.2);
   });
 
   it('low-movement mode gives the real mouse the same 1.8x gain as the browser try-out', () => {

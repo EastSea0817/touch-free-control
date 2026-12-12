@@ -3,15 +3,70 @@
 // Each id is a MediaPipe blendshape (or a left+right pair, see faceClick.js).
 // Wink is handled separately (it needs one eye closed and the other open).
 
+// emoji: shown next to every move (first tester asked for a picture per move).
+// minLevel: a stricter fire level for moves that fire too easily.
+// pickable: false hides a move from the pick lists (it still works if a user
+// already picked it). From the first usability test (Yurim, 2026-12-11):
+// smile fired from normal smiling, so it needs a big smile (0.8); pucker
+// fired a little too easily (0.6); mouth-to-side and lower-eyebrows were
+// hardly recognised, so they are hidden.
 export const FACE_GESTURES = Object.freeze([
-  { id: 'jawOpen', label: 'Open mouth', hint: 'Hold your mouth open briefly.' },
-  { id: 'browInnerUp', label: 'Raise eyebrows', hint: 'Raise your eyebrows and hold them briefly.' },
-  { id: 'mouthSmile', label: 'Smile', hint: 'Smile wide for a moment.' },
-  { id: 'mouthLeft', label: 'Mouth to one side', hint: 'Pull your mouth to the left for a moment.' },
-  { id: 'mouthRight', label: 'Mouth to other side', hint: 'Pull your mouth to the right for a moment.' },
-  { id: 'mouthPucker', label: 'Pucker lips', hint: 'Push your lips forward like a kiss.' },
-  { id: 'browDown', label: 'Lower eyebrows', hint: 'Frown: pull your eyebrows down.' },
+  { id: 'jawOpen', label: 'Open mouth', emoji: '\u{1F62E}', hint: 'Hold your mouth open briefly.', pickable: true },
+  { id: 'browInnerUp', label: 'Raise eyebrows', emoji: '\u{1F928}', hint: 'Raise your eyebrows and hold them briefly.', pickable: true },
+  { id: 'mouthPucker', label: 'Pucker lips', emoji: '\u{1F617}', hint: 'Push your lips forward like a kiss.', pickable: true, minLevel: 0.6 },
+  { id: 'mouthSmile', label: 'Big smile', emoji: '\u{1F601}', hint: 'Smile very wide for a moment (a normal smile is ignored).', pickable: true, minLevel: 0.8 },
+  { id: 'mouthLeft', label: 'Mouth to one side', emoji: '\u{1F60F}', hint: 'Pull your mouth to the left for a moment.', pickable: false },
+  { id: 'mouthRight', label: 'Mouth to other side', emoji: '\u{1F60F}', hint: 'Pull your mouth to the right for a moment.', pickable: false },
+  { id: 'browDown', label: 'Lower eyebrows', emoji: '\u{1F620}', hint: 'Frown: pull your eyebrows down.', pickable: false },
 ]);
+
+/** Moves offered in the pick lists (the reliable ones). */
+export const PICKABLE_GESTURES = Object.freeze(FACE_GESTURES.filter((g) => g.pickable));
+
+const SPECIAL_EMOJI = Object.freeze({ wink: '\u{1F609}', eyesShut: '\u{1F60C}' });
+
+/** Emoji for a move id ('' for none). */
+export function gestureEmoji(id) {
+  return SPECIAL_EMOJI[id] ?? FACE_GESTURES.find((g) => g.id === id)?.emoji ?? '';
+}
+
+/** The level a move must reach to fire: the user's threshold, or stricter for touchy moves. */
+export function fireLevel(id, userOn) {
+  const min = FACE_GESTURES.find((g) => g.id === id)?.minLevel ?? 0;
+  return Math.max(userOn, min);
+}
+
+/**
+ * Choices for one action row (Click / Right click / Scroll down / Scroll up),
+ * for a one-screen move picker. Each: { id, label, emoji, selected, taken }.
+ * A move used by another action is "taken" (picking it moves it here).
+ */
+export function moveChoices(settings, key) {
+  const taken = takenGestures(settings, key);
+  const list = key === 'faceClickGesture'
+    ? [{ id: 'wink', label: 'Wink' }, { id: EYES_SHUT, label: 'Close eyes, then open' }, ...PICKABLE_GESTURES]
+    : [{ id: '', label: 'Off' }, ...PICKABLE_GESTURES];
+  // keep a hidden move visible if the user already picked it
+  const cur = settings[key];
+  if (cur && !list.some((g) => g.id === cur)) list.push(FACE_GESTURES.find((g) => g.id === cur) ?? { id: cur, label: cur });
+  const clickOn = key !== 'faceClickGesture' || settings.faceClickEnabled !== false;
+  return list.map((g) => ({ id: g.id, label: g.label, emoji: gestureEmoji(g.id), selected: clickOn && cur === g.id, taken: !!g.id && taken.has(g.id) }));
+}
+
+/** One line for the status bar: which move does what right now. */
+export function movesSummary(settings) {
+  const parts = [];
+  if (settings.faceClickEnabled) {
+    if (settings.faceClickGesture === 'wink') parts.push(`Click ${gestureEmoji('wink')} left wink`, `Right click ${gestureEmoji('wink')} right wink`);
+    else parts.push(`Click ${gestureEmoji(settings.faceClickGesture)} ${gestureLabel(settings.faceClickGesture)}`);
+  } else parts.push('Click: no face move yet');
+  for (const a of EXTRA_ACTIONS) {
+    if (a.action === 'rightClick' && settings.faceClickEnabled && settings.faceClickGesture === 'wink') continue;
+    if (settings[a.key]) parts.push(`${a.label} ${gestureEmoji(settings[a.key])} ${gestureLabel(settings[a.key])}`);
+  }
+  if (settings.dwellEnabled) parts.push('Hold still = click');
+  return parts.join(' \u00B7 ');
+}
 
 // Close both eyes ~0.5-1.5 s, open = click (pointer frozen while closed). See eyeClick.js.
 export const EYES_SHUT = 'eyesShut';

@@ -1,5 +1,7 @@
 // Start-up guide: privacy -> camera check -> choose how to click.
 // Every step works with the virtual cursor (dwell is on by default).
+import { createMoveMapper } from '../moveMapper.js';
+import { assignGesture } from '../../input/gestures.js';
 
 // Face width in units of the video height: about 0.25-0.6 at a normal laptop distance.
 const FACE_MIN = 0.22;
@@ -45,6 +47,14 @@ export function cameraCheck(frame) {
 export function createOnboarding({ root, app }) {
   const steps = [...root.querySelectorAll('.onb-step')];
   let step = 1;
+  // Step 3 also maps right click and scroll moves on the same screen
+  // (first tester: "let me try and set every move in one place at the start").
+  const mapper = createMoveMapper({
+    host: root.querySelector('#onb-moves'),
+    keys: ['rightClickGesture', 'scrollDownGesture', 'scrollUpGesture'],
+    getSettings: () => app.settings,
+    onChange: (patch) => app.updateSettings(patch),
+  });
 
   function show(n) {
     step = n;
@@ -64,17 +74,22 @@ export function createOnboarding({ root, app }) {
       b.replaceChildren(icon, Object.assign(document.createElement('strong'), { textContent: l.title }), Object.assign(document.createElement('span'), { textContent: l.help }));
       b.setAttribute('aria-pressed', String(l.on));
     }
+    mapper.render();
   }
 
   root.querySelectorAll('[data-onb-next]').forEach((b) => b.addEventListener('click', () => show(Math.min(3, step + 1))));
   root.querySelectorAll('[data-onb-back]').forEach((b) => b.addEventListener('click', () => show(Math.max(1, step - 1))));
   root.querySelectorAll('[data-gesture]').forEach((b) =>
     b.addEventListener('click', () => {
-      app.updateSettings({ faceClickGesture: b.dataset.gesture, faceClickEnabled: true });
+      // a move picked for clicking is taken away from right click / scroll
+      const n = assignGesture(app.settings, 'faceClickGesture', b.dataset.gesture);
+      app.updateSettings({ faceClickGesture: n.faceClickGesture, faceClickEnabled: true, rightClickGesture: n.rightClickGesture, scrollDownGesture: n.scrollDownGesture, scrollUpGesture: n.scrollUpGesture });
       render();
     }),
   );
-  root.querySelector('#onb-dwell').addEventListener('click', () => {
+  // (the dwell on/off button left the guide: switching it off with no face
+  // move picked left the first tester unable to click anything)
+  root.querySelector('#onb-dwell')?.addEventListener('click', () => {
     app.updateSettings({ dwellEnabled: !app.settings.dwellEnabled });
     render();
   });
@@ -105,7 +120,8 @@ export function createOnboarding({ root, app }) {
       show(1);
     },
     /** called every frame while the guide is open */
-    update(frame) {
+    update(frame, levels) {
+      if (step === 3) mapper.levels(levels);
       if (step !== 2) return;
       const c = cameraCheck(frame);
       const key = JSON.stringify(c);

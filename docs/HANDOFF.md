@@ -3,6 +3,11 @@
 Branch: `claude/project-thread-d7vuzk` · PR #12 (includes PR #11 v0.5.2).
 Demo Day: **Sun Dec 13, 17:00 PT** (Ben presents first). Canvas submission: **Sat Dec 12, 23:59 PT**.
 
+## Update v0.6.1 (2026-12-11): fixes from usability test 1 (Yurim)
+Findings, quotes and the change table: `docs/interview1-yurim.md`. Code list: `AI_USE_LOG.md` (last entry).
+Calmer cursor + dead zone, smaller nod down, "open now" pings for the close-eyes click, hold-still click always on until a face move is picked,
+one-screen move picker (guide, Settings, missions), 1-5 setting buttons, Back button, smile/pucker stricter, unreliable moves hidden. Tests: 247 pass.
+
 ## Rules (from Ben, do not break)
 1. **The user picks the click move.** No move is the default for a new user (no "open mouth" default).
 2. **Never take over the mouse by surprise.** New users start with the normal mouse. "Start Nohands" opens practice first; the real mouse is taken over only after practice, with a 3-second countdown. No auto-start unless the user turns on "Start Nohands when the app opens".

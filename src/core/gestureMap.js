@@ -6,7 +6,7 @@
 // so a long hold scrolls a long page without nodding again and again.
 
 import { createTrigger, blendshapeValue } from '../input/faceClick.js';
-import { EXTRA_ACTIONS } from '../input/gestures.js';
+import { EXTRA_ACTIONS, fireLevel } from '../input/gestures.js';
 
 export function createGestureMap(cfg) {
   let c = { ...cfg };
@@ -32,7 +32,7 @@ export function createGestureMap(cfg) {
         if (a.action === 'rightClick') {
           if (right.update(v, t).fired && !paused) actions.push({ type: 'rightClick' });
         } else {
-          const fire = scroll[a.key].update(v, t, c);
+          const fire = scroll[a.key].update(v, t, { ...c, faceClickOn: fireLevel(id, c.faceClickOn) });
           if (fire && !paused) actions.push({ type: 'scroll', dir: a.action === 'scrollDown' ? 1 : -1 });
         }
       }
@@ -43,7 +43,7 @@ export function createGestureMap(cfg) {
 
 function rightOpts(c) {
   return {
-    on: c.faceClickOn,
+    on: fireLevel(c.rightClickGesture, c.faceClickOn), // stricter for touchy moves (smile)
     off: c.faceClickOff,
     confirmFrames: c.confirmFrames,
     releaseFrames: c.releaseFrames,

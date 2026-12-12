@@ -24,6 +24,7 @@ import { createDebugLog, buildDebugReport } from './core/debugLog.js';
 import { createRestCoach } from './core/restCoach.js';
 import { createTaskScreen } from './ui/screens/task.js';
 import { createMissionBoard } from './ui/missionBoard.js';
+import { movesSummary } from './input/gestures.js';
 
 const $ = (sel) => document.querySelector(sel);
 const PARAMS = new URLSearchParams(location.search);
@@ -38,7 +39,9 @@ let settings = profile.settings;
 // No face move is the default click: a new visitor clicks by holding still
 // (dwell) until they pick their own move in the start-up guide (step 3).
 // Someone who already finished the guide keeps their choice.
-if (!profile.onboarded) settings = { ...settings, faceClickEnabled: false };
+// Hold-still click stays on until then: it is the only way to click
+// (first test: with it off and no move picked, nothing could be clicked).
+if (!profile.onboarded) settings = { ...settings, faceClickEnabled: false, dwellEnabled: true };
 let started = false;
 let tracker = null;
 let handTracker = null;
@@ -216,6 +219,11 @@ function applyActions(actions) {
         feedback.beep('cancel');
         feedback.toast(a.reason === 'timeout' ? 'Time ran out. Nothing was done.' : 'Cancelled. Nothing was done.');
         break;
+      case 'eyeArmed':
+        // close-eyes click: two high pings = "open your eyes now to click"
+        feedback.beep('armed');
+        cursor.pulse();
+        break;
       case 'paused':
         feedback.beep('pause');
         break;
@@ -390,8 +398,11 @@ function render(out, frame) {
   });
   if (frame?.face && frameNo % 6 === 0) renderBlendshapes(frame.face.blendshapes);
   if (DEV && frame?.face?.landmarks) drawLandmarks(frame.face.landmarks);
-  if (router.current === 'onboarding') screens.onboarding.update(frame);
+  const levels = { click: out.faceLevel, ...out.extraLevels };
+  if (router.current === 'onboarding') screens.onboarding.update(frame, levels);
+  if (router.current === 'settings' && frameNo % 2 === 0) screens.settings.levels(levels);
   if (router.current === 'missions') {
+    screens.missions.levels(levels);
     screens.missions.pointer(out.cursor.x, out.cursor.y);
     screens.missions.paused(out.state === STATE.PAUSED);
   }
@@ -562,6 +573,8 @@ const GESTURES = {
 function updateHints() {
   const text = howToPressText(settings);
   document.querySelectorAll('.how-to-press').forEach((el) => (el.textContent = text));
+  // status bar: which move does what, always visible (first tester asked for it)
+  $('#moves-summary').textContent = movesSummary(settings);
 }
 
 async function loadHandTracker() {
@@ -614,7 +627,9 @@ const app = {
   finishOnboarding() {
     onboarded = true;
     persist();
-    router.go(PARAMS.get('missions') === '1' ? 'missions' : PARAMS.get('task') === '1' ? 'task' : 'home');
+    // practice missions come right after the guide (and calibration), so a new
+    // user learns each move in a game straight away (first usability test)
+    router.go(PARAMS.get('task') === '1' ? 'task' : 'missions');
   },
   resetProfile() {
     clearProfile();
@@ -678,6 +693,7 @@ function setupScreens() {
     getSettings: () => settings,
     feedback: { beep: (k) => feedback.beep(k), toast: (t) => feedback.toast(t) },
     onSetup: () => router.go('settings'),
+    onAssign: (patch) => app.updateSettings(patch),
   });
   $('#home-lowmove').addEventListener('click', () => app.setLowMovement(!settings.lowMovement));
   $('#nudge-later').addEventListener('click', () => {
@@ -689,6 +705,7 @@ function setupScreens() {
   renderLowMove();
   document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => router.go(b.dataset.go)));
   $('#btn-home').addEventListener('click', () => router.go('home'));
+  $('#btn-back').addEventListener('click', () => router.back());
   $('#btn-settings').addEventListener('click', () => router.go('settings'));
   $('#home-calibrate').addEventListener('click', () => app.startCalibration());
 

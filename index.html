@@ -21,7 +21,9 @@
         <span class="ind" id="ind-neck" title="Neck clock: minutes of head work since your last rest"><span class="ind-name">Neck</span><span class="meter"><span class="fill"></span></span></span>
         <span class="ind hidden" id="ind-hand"><span class="ind-name">Hand</span></span>
       </div>
+      <div class="moves-summary" id="moves-summary" aria-live="polite" title="Which face move does what right now"></div>
       <div class="actions">
+        <button class="btn" id="btn-back" aria-label="Go back to the previous screen">&larr; Back</button>
         <button class="btn" id="btn-home">Home</button>
         <button class="btn" id="btn-pause" data-role="pause">Pause</button>
         <button class="btn" id="btn-settings">Settings</button>
@@ -60,17 +62,17 @@
         </div>
         <div class="onb-step hidden" data-step="3">
           <h1>Choose how to click</h1>
-          <p class="hint">1. Pick <strong>one</strong> face move for clicking. 2. Below it, turn on hold-still click if it helps you.</p>
+          <p class="hint">1. Pick <strong>one</strong> face move for clicking. 2. If you like, give other moves to right click and scrolling. Try a move: its bar fills while you make it.</p>
           <div class="choice-row" role="group" aria-label="Click gesture">
             <button class="btn btn-choice" data-gesture="wink"><span class="choice-icon" aria-hidden="true">😉</span><strong>Wink</strong><span>Left eye = click, right eye = right click</span></button>
             <button class="btn btn-choice" data-gesture="jawOpen"><span class="choice-icon" aria-hidden="true">😮</span><strong>Open mouth</strong><span>Open wide for a moment</span></button>
             <button class="btn btn-choice" data-gesture="browInnerUp"><span class="choice-icon" aria-hidden="true">🤨</span><strong>Raise eyebrows</strong><span>Lift them for a moment</span></button>
             <button class="btn btn-choice" data-gesture="eyesShut"><span class="choice-icon" aria-hidden="true">😌</span><strong>Close eyes, then open</strong><span>Close both eyes ~1 s to freeze the cursor, open them to click</span></button>
           </div>
-          <div class="row">
-            <button class="btn btn-choice" id="onb-dwell"></button>
-          </div>
-          <p class="hint">Pause any time: close both eyes for 2 seconds. Do it again to resume.</p>
+          <p class="hint">⏳ Hold-still click is always on as a backup: keep the cursor still on a button for about 1 second to press it. You can change its time in Settings.</p>
+          <h2>More moves (optional)</h2>
+          <div class="move-mapper" id="onb-moves"></div>
+          <p class="hint">Pause any time: close both eyes for 2 seconds (low falling sound). Do it again to resume.</p>
           <div class="row">
             <button class="btn btn-big" data-onb-back>Back</button>
             <button class="btn btn-big btn-primary" id="onb-calibrate">Fit the cursor to me (calibrate)</button>
@@ -89,7 +91,7 @@
           <button class="btn menu-item" data-go="practice"><strong>1. Hit the targets</strong><span>Warm up with big buttons</span></button>
           <button class="btn menu-item" data-go="news"><strong>2. Read the news</strong><span>Find and open one article</span></button>
           <button class="btn menu-item" data-go="form"><strong>3. Fill in a form</strong><span>Choose options and save, carefully</span></button>
-          <button class="btn menu-item" data-go="settings"><strong>Settings</strong><span>Click style, timing, smoothing</span></button>
+          <button class="btn menu-item" data-go="settings"><strong>Settings</strong><span>Cursor speed, face moves, timing</span></button>
           <button class="btn menu-item" id="home-calibrate"><strong>Calibrate</strong><span>Fit the cursor to my head range</span></button>
           <button class="btn menu-item" data-go="onboarding"><strong>Start-up guide</strong><span>Privacy, camera check, click style</span></button>
         </div>
@@ -138,6 +140,7 @@
 
         <div class="task-step hidden" data-step="targets">
           <h1>Hit 3 targets <span class="hint" id="task-hits">0 / 3</span></h1>
+          <p class="lead">Press the target that <strong>lights up in color</strong>. The numbers are only names, not an order.</p>
           <p class="hint">Neck tired already? Try low-movement mode: small head turns move the cursor further.</p>
           <div class="row">
             <button class="btn btn-wide" id="task-lowmove" aria-pressed="false">Low-movement mode:&nbsp;<span class="lowmove-state">Off</span></button>
@@ -173,7 +176,7 @@
       <section class="screen hidden" id="screen-missions" aria-labelledby="missions-title">
         <div class="screen-head">
           <h1 id="missions-title">🎮 Practice missions</h1>
-          <p class="hint">Six short missions and a mini game, one move at a time. Right click and scroll need a face move: pick them in Settings (Right click with / Scroll down with).</p>
+          <p class="hint">Six short missions and a mini game, one move at a time. Right click and scroll need their own face move: you can pick it right here when the mission starts.</p>
         </div>
         <div id="missions-board"></div>
       </section>
@@ -206,7 +209,7 @@
 
       <section class="screen hidden" id="screen-settings" aria-labelledby="settings-title">
         <h1 id="settings-title">Settings</h1>
-        <p class="hint">Use − and + to change a value. Changes are saved in this browser right away.</p>
+        <p class="hint">Press a number (1 = slowest, 5 = fastest) or a move. Changes are saved in this browser right away.</p>
         <div class="settings-list" id="settings-list"></div>
         <div class="row">
           <button class="btn btn-big" id="settings-calibrate">Calibrate again</button>
@@ -225,8 +228,8 @@
     </main>
 
     <div class="scroll-buttons hidden" id="scroll-buttons" aria-label="Scroll the page">
-      <button class="btn" id="scroll-up" aria-label="Scroll up">▲ Up</button>
-      <button class="btn" id="scroll-down" aria-label="Scroll down">▼ Down</button>
+      <button class="btn" id="scroll-up" aria-label="Scroll the page up">▲ Scroll<br />up</button>
+      <button class="btn" id="scroll-down" aria-label="Scroll the page down">▼ Scroll<br />down</button>
     </div>
 
     <aside class="camera-panel" id="camera-panel" aria-label="Camera preview">

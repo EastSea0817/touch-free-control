@@ -35,16 +35,19 @@ export function createFeedback(toastRoot) {
       if (muted) return;
       const ctx = ensureAudio();
       if (!ctx || ctx.state !== 'running') return;
-      const freq = { click: 880, right: 740, pause: 330, resume: 660, confirm: 520, cancel: 260 }[kind] ?? 600;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.12);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.13);
+      let at = ctx.currentTime;
+      for (const [freq, len] of beepPattern(kind)) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(0.15, at + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + len);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(at);
+        osc.stop(at + len + 0.01);
+        at += len + 0.03;
+      }
     },
     setMuted(m) {
       muted = m;
@@ -53,4 +56,24 @@ export function createFeedback(toastRoot) {
       return muted;
     },
   };
+}
+
+/**
+ * Tones for each sound: [frequency Hz, length s]. Pure, so it can be tested.
+ * First tester (2026-12-11): the "open your eyes now" cue and the pause/rest
+ * sound must not sound alike, because both come from closing the eyes.
+ *   armed  = two quick HIGH pings ("open now", close-eyes click)
+ *   pause  = slow falling LOW tones (rest)      resume = rising tones
+ */
+export function beepPattern(kind) {
+  switch (kind) {
+    case 'armed': return [[1320, 0.06], [1760, 0.08]];
+    case 'pause': return [[520, 0.16], [330, 0.28]];
+    case 'resume': return [[440, 0.12], [660, 0.16]];
+    case 'right': return [[740, 0.12]];
+    case 'confirm': return [[520, 0.12]];
+    case 'cancel': return [[260, 0.12]];
+    case 'click': return [[880, 0.12]];
+    default: return [[600, 0.12]];
+  }
 }

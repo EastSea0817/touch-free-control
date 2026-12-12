@@ -8,14 +8,14 @@
 //        hand: null | { kind: 'fist' | 'palm' | 'none' } }
 
 import { scaleRange, poseToScreen, rangeAroundCenter, averagePose, DEFAULT_RANGE } from '../input/headPointer.js';
-import { createPointSmoother } from '../input/smoothing.js';
+import { createPointSmoother, createDeadband } from '../input/smoothing.js';
 import { createDwell } from '../input/dwell.js';
 import { createTrigger, createHoldDetector, blendshapeValue, eyesClosedValue, winkValues } from '../input/faceClick.js';
 import { createInputController, STATE } from './inputController.js';
 import { motionSettings } from './settings.js';
 import { createGestureMap } from './gestureMap.js';
 import { createEyeClick } from '../input/eyeClick.js';
-import { EYES_SHUT } from '../input/gestures.js';
+import { EYES_SHUT, fireLevel } from '../input/gestures.js';
 
 const AUTO_CENTER_FRAMES = 15;
 
@@ -27,6 +27,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
 
   let motion = motionSettings(cfg); // low-movement mode applied
   const smoother = createPointSmoother(motion.smoothing);
+  const deadband = createDeadband(cfg.deadbandPx ?? 0);
   const dwell = createDwell({ dwellMs: cfg.dwellMs, radiusPx: motion.dwellRadiusPx });
   const faceTrigger = createTrigger(faceTriggerOpts(cfg));
   const winkLeft = createTrigger(winkTriggerOpts(cfg));
@@ -66,6 +67,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
     setRange(r) {
       userRange = r;
       smoother.reset();
+      deadband.reset();
     },
     /** Forget every range: the next second of looking ahead becomes the new centre. */
     recenter() {
@@ -73,11 +75,13 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
       autoRange = null;
       centerSamples.length = 0;
       smoother.reset();
+      deadband.reset();
     },
     configure(next) {
       cfg = { ...cfg, ...next };
       motion = motionSettings(cfg);
       smoother.setStrength(motion.smoothing);
+      deadband.setRadius(cfg.deadbandPx ?? 0);
       dwell.configure({ dwellMs: cfg.dwellMs, radiusPx: motion.dwellRadiusPx });
       faceTrigger.configure(faceTriggerOpts(cfg));
       winkLeft.configure(winkTriggerOpts(cfg));
@@ -91,6 +95,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
     /** Point the cursor somewhere directly (dev mode: real mouse). */
     setCursor(p) {
       cursor = { ...p };
+      deadband.reset();
     },
     /** Inject a signal directly (dev mode: keyboard shortcuts and real mouse clicks). */
     signal(kind, t, source = 'keyboard') {
@@ -132,8 +137,8 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
           if (centerSamples.length >= AUTO_CENTER_FRAMES) autoRange = rangeAroundCenter(averagePose(centerSamples));
         }
         if (moveCursor && !clickLock) {
-          const target = poseToScreen(face.pose, scaleRange(currentRange(), motion.cursorSpeed), screen);
-          cursor = smoother.filter(target, t);
+          const target = poseToScreen(face.pose, scaleRange(currentRange(), motion.cursorSpeed, cfg.downEase ?? 1), screen);
+          cursor = deadband.filter(smoother.filter(target, t));
         }
       }
       const hit = hitTest(cursor);
@@ -167,6 +172,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
       } else if (eyesMode) {
         faceProgress = eye.progress;
         faceLevel = face ? eyesClosedValue(face.blendshapes) : null;
+        if (eye.armedNow && !paused) actions.push({ type: 'eyeArmed', t }); // "open your eyes now" sound
         if (eye.fired) actions.push(...controller.handle(signalToEvent('eyes', hit, t)));
       } else if (cfg.faceClickEnabled) {
         faceLevel = face ? blendshapeValue(face.blendshapes, cfg.faceClickGesture) : null;
@@ -246,7 +252,7 @@ function eyeClickOpts(cfg) {
 
 function faceTriggerOpts(cfg) {
   return {
-    on: cfg.faceClickOn,
+    on: fireLevel(cfg.faceClickGesture, cfg.faceClickOn), // stricter for touchy moves (smile)
     off: cfg.faceClickOff,
     confirmFrames: cfg.confirmFrames,
     releaseFrames: cfg.releaseFrames,

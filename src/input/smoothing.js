@@ -85,3 +85,37 @@ export function createPointSmoother(strength = 0.5) {
     },
   };
 }
+
+/**
+ * Dead zone for a resting head (first usability test, 2026-12-11: "the cursor
+ * is too sensitive, it keeps moving a little while I try to click").
+ * While the smoothed target stays within `radiusPx` of the cursor, the cursor
+ * does not move at all. A bigger move pulls the cursor along, staying
+ * `radiusPx` behind, so there is no jump when the dead zone is left.
+ */
+export function createDeadband(radiusPx = 6) {
+  let r = radiusPx;
+  let pos = null;
+  return {
+    filter(p) {
+      if (pos === null || r <= 0) {
+        pos = { ...p };
+        return { ...pos };
+      }
+      const dx = p.x - pos.x;
+      const dy = p.y - pos.y;
+      const d = Math.hypot(dx, dy);
+      if (d > r) {
+        const k = (d - r) / d;
+        pos = { x: pos.x + dx * k, y: pos.y + dy * k };
+      }
+      return { ...pos };
+    },
+    setRadius(next) {
+      r = next;
+    },
+    reset() {
+      pos = null;
+    },
+  };
+}

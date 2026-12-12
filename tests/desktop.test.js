@@ -84,7 +84,7 @@ describe('gesture meters and sensitivity', () => {
   });
   it('shows a meter for the new Gameface-style moves (smile = left+right)', () => {
     const m = gestureMeters({ mouthSmileLeft: 0.6, mouthSmileRight: 0.8 }, { ...s, faceClickGesture: 'mouthSmile' });
-    expect(m[0].label).toBe('Smile (click)');
+    expect(m[0].label).toBe('Big smile (click)');
     expect(m[0].value).toBeCloseTo(0.7);
   });
   it('+ makes clicking harder and keeps the hysteresis / open-eye limits consistent', () => {
