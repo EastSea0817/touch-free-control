@@ -1,12 +1,14 @@
-# Touch-free Control
+# Nohands
 
 **Use a computer with your head and face: turn your head to move the cursor, look and hold to click, pucker to right-click, open your mouth or raise your eyebrows to scroll. No hands, just a webcam.**
+
+> Formerly called **Touch-free Control**. The repository address stays `touch-free-control` for now so existing links keep working.
 
 A free, open-source (Apache-2.0) tool for people who can't easily use their hands, for example after a spinal cord
 injury, with ALS or with a strong tremor. I am building it as my individual project for DA200 (Fall 2026).
 
 <!-- Demo GIF: record a 10-second screen capture of the desktop app (hands in lap) and save it as docs/images/demo.gif, then show it here:
-![Touch-free Control demo](docs/images/demo.gif) -->
+![Nohands demo](docs/images/demo.gif) -->
 
 | | How |
 | --- | --- |

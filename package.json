@@ -1,5 +1,5 @@
 {
-  "name": "touch-free-control",
+  "name": "nohands",
   "version": "0.6.7",
   "private": true,
   "type": "module",
@@ -29,7 +29,7 @@
   "main": "electron/main.cjs",
   "build": {
     "appId": "edu.da200.touchfreecontrol",
-    "productName": "Touch-free Control",
+    "productName": "Nohands",
     "files": [
       "dist/**",
       "electron/**",

@@ -10,6 +10,10 @@ let overlay = null; // small always-on-top "neck rest" card (overlay.html)
 let ring = null; // look-and-hold progress ring around the pointer (ring.html)
 const DIST = path.join(__dirname, '..', 'dist');
 
+// The app was renamed from "Touch-free Control" to "Nohands". Keep the old
+// settings folder so saved calibration and settings are not lost.
+app.setPath('userData', path.join(app.getPath('appData'), 'Touch-free Control'));
+
 // The built pages are served as app://local/... (a secure origin), so the
 // camera works and MediaPipe can fetch its bundled wasm/model files.
 protocol.registerSchemesAsPrivileged([
@@ -29,7 +33,7 @@ function createWindow() {
     minWidth: 760,
     minHeight: 640,
     backgroundColor: '#f3f5f9',
-    title: 'Touch-free Control',
+    title: 'Nohands',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
