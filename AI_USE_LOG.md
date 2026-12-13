@@ -459,3 +459,9 @@ eyebrows = scroll up. No face click by default; face clicks stay optional in Set
 - Cause found: (1) the right-click/scroll "hold the cursor" lock switched on instantly, so every syllable while talking (jaw opens, brows lift) froze the cursor for a moment; (2) the cursor was only redrawn when a camera frame arrived (15–30 per second, uneven), so it moved in steps.
 - Fix (Claude): the lock waits 200 ms, then puts the cursor back where the move began (the nod still does not drag it); the drawn cursor glides toward the newest position every screen refresh (45 ms time constant). Clicks and hover still use the engine position.
 - What I checked: a new test of talking while the head moves fails on the old code and passes now; existing "mouth open does not drag" test still passes; 294 tests; page loads with no console errors. Needs a real camera check.
+
+## 2026-12-13 · v0.6.9: "Yes, do it" always works; newsletter has no fixed answer
+
+- Bug (Ben): in the form practice, "Yes, do it" did nothing. Cause: the confirm step rejected the same kind of signal as the first press (mouse then mouse, or look-and-hold then look-and-hold), which felt broken. Now any press on "Yes" confirms; the dialog itself is the safety step. Help text in the dialog says so.
+- Ben: let users set the newsletter however they like. The fixed "Sports + Weekly" task is gone; any saved choice counts.
+- Checked: controller tests updated (same signal now confirms), 295 tests pass, build OK.

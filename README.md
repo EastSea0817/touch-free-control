@@ -90,7 +90,7 @@ tested (`npm test`, also on GitHub for every pull request), run by me by hand, a
 - **Default face map (v0.6.4):** pucker lips = right click, open mouth = scroll down, raise eyebrows = scroll up. Each can be changed or switched off in Settings; one move never does two things.
 - **Pause** by closing both eyes for 2 seconds. Nothing is clicked while paused.
 - **Hand gestures** (optional, off by default): make a fist to click, hold an open palm for 1.5 s to pause.
-- **Risky buttons** (marked `data-risk="high"`) ask "Confirm?" and need a second, *different* signal. A timeout cancels.
+- **Risky buttons** (marked `data-risk="high"`) ask "Confirm?" and need a second press on "Yes" (any signal). A timeout cancels.
 - **Neck rest built in** ("5-minute neck": in all 3 test sessions the neck was stiff by minute 5):
   - A **Neck** meter in the top bar counts minutes of real head movement (a still head while reading does not count).
   - After 4 minutes of head work a **rest nudge** appears. It only suggests: "Rest now" or "Later". It never pauses by itself.
