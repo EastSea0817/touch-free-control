@@ -20,13 +20,21 @@ describe('personal eyes-closed line (small eyes)', () => {
   it('learns a high open-eye score and moves the line above it', () => {
     const b = createEyeBaseline();
     for (let i = 0; i < 300; i++) b.update(0.5, 0.55);
-    expect(b.threshold(0.55)).toBeCloseTo(0.75, 2);
+    expect(b.threshold(0.55)).toBeCloseTo(0.62, 2); // margin 0.12 (Dec 13: 0.25 + cap 0.8 put the line out of reach)
   });
   it('stays at the setting for normal eyes, and a close does not teach it', () => {
     const b = createEyeBaseline();
     for (let i = 0; i < 300; i++) b.update(0.08, 0.55);
     for (let i = 0; i < 100; i++) b.update(0.95, 0.55);
     expect(b.threshold(0.55)).toBe(0.55);
+  });
+  it('Ben, Dec 13: open eyes read ~0.61 (looking down); a real close (~0.78) still pauses', () => {
+    const b = createEyeBaseline();
+    for (let i = 0; i < 300; i++) b.update(0.61, 0.55);
+    const thr = b.threshold(0.55);
+    expect(thr).toBeLessThanOrEqual(0.72);
+    expect(eyesClosedNow({ eyeBlinkLeft: 0.82, eyeBlinkRight: 0.78, browInnerUp: 0.1 }, thr)).toBe(true);
+    expect(eyesClosedNow({ eyeBlinkLeft: 0.7, eyeBlinkRight: 0.61, browInnerUp: 0.1 }, thr)).toBe(false);
   });
   it('raised eyebrows never count as closed eyes', () => {
     expect(eyesClosedNow({ eyeBlinkLeft: 0.7, eyeBlinkRight: 0.7, browInnerUp: 0.8 }, 0.55)).toBe(false);
