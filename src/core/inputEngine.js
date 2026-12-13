@@ -19,6 +19,9 @@ import { EYES_SHUT, fireLevel } from '../input/gestures.js';
 
 const AUTO_CENTER_FRAMES = 15;
 
+
+// A right-click / scroll move must last this long before it holds the cursor.
+export const EXTRA_LOCK_MS = 200;
 export function createInputEngine({ settings, range = null, screen, hitTest }) {
   let cfg = { ...settings };
   let userRange = range; // from 5-point calibration
@@ -42,6 +45,8 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
 
   let cursor = { x: screen.width / 2, y: screen.height / 2 };
   let onButton = false; // was the cursor over something clickable last frame?
+  let extraHighSince = null; // when a right-click / scroll move started (for the lock delay)
+  let cursorAtMoveStart = null; // where the cursor was when that move started
 
   function currentRange() {
     return userRange || autoRange || DEFAULT_RANGE;
@@ -136,7 +141,25 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
       // The same hold while a right-click or scroll move is being made
       // (default map: open mouth = scroll down; the jaw drop nods the head).
       const extraShare = face ? gestureMap.share(face.blendshapes) : null;
-      const extraLock = cfg.clickLock !== false && extraShare !== null && extraShare >= LOCK_SHARE;
+      // Hold the cursor only once the move has lasted EXTRA_LOCK_MS. Talking
+      // opens the jaw and lifts the brows for a moment; an instant lock froze
+      // the cursor on every syllable, so it moved in jerks (Ben, Dec 13).
+      const extraHigh = cfg.clickLock !== false && extraShare !== null && extraShare >= LOCK_SHARE;
+      // While waiting, the cursor keeps following the head; once the lock
+      // starts, it goes back to where the move began, so the nod that comes
+      // with opening the mouth still does not drag it.
+      if (!extraHigh) {
+        extraHighSince = null;
+        cursorAtMoveStart = null;
+      } else if (extraHighSince === null) {
+        extraHighSince = t;
+        cursorAtMoveStart = { ...cursor };
+      }
+      const extraLock = extraHigh && t - extraHighSince >= EXTRA_LOCK_MS;
+      if (extraLock && cursorAtMoveStart) {
+        cursor = cursorAtMoveStart;
+        cursorAtMoveStart = null;
+      }
       const clickLock = eye.locked || extraLock || (cfg.clickLock !== false && lockLevel !== null && lockLevel >= cfg.faceClickOff);
 
       // 1. Cursor
