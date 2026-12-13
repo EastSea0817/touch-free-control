@@ -13,7 +13,7 @@ import { createDwell } from '../input/dwell.js';
 import { createTrigger, createHoldDetector, blendshapeValue, eyesClosedValue, winkValues, createEyeBaseline, eyesClosedNow } from '../input/faceClick.js';
 import { createInputController, STATE } from './inputController.js';
 import { motionSettings } from './settings.js';
-import { createGestureMap, extraMoveShare, LOCK_SHARE } from './gestureMap.js';
+import { createGestureMap, LOCK_SHARE } from './gestureMap.js';
 import { createEyeClick } from '../input/eyeClick.js';
 import { EYES_SHUT, fireLevel } from '../input/gestures.js';
 
@@ -135,7 +135,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
       }
       // The same hold while a right-click or scroll move is being made
       // (default map: open mouth = scroll down; the jaw drop nods the head).
-      const extraShare = face ? extraMoveShare(face.blendshapes, cfg) : null;
+      const extraShare = face ? gestureMap.share(face.blendshapes) : null;
       const extraLock = cfg.clickLock !== false && extraShare !== null && extraShare >= LOCK_SHARE;
       const clickLock = eye.locked || extraLock || (cfg.clickLock !== false && lockLevel !== null && lockLevel >= cfg.faceClickOff);
 
