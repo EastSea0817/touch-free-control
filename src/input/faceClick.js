@@ -209,3 +209,49 @@ export function createHoldDetector({ holdMs = 2000, graceMs = 300, releaseFrames
     },
   };
 }
+
+/**
+ * Personal "eyes closed" line (third usability test, 2026-12-12: a tester with
+ * small eyes was paused again and again although his eyes were open; his
+ * open-eye blink score sat close to the fixed 0.55 line).
+ * It learns the user's normal open-eye score slowly and puts the "closed"
+ * line `margin` above it, never below the user's setting and never above `max`.
+ * A real close (score ~0.9) still counts; a narrow open eye no longer does.
+ */
+export function createEyeBaseline({ alpha = 0.02, margin = 0.25, max = 0.8, learnBelow = 0.7 } = {}) {
+  let base = null;
+  function threshold(minThr) {
+    if (base === null) return minThr;
+    return Math.min(max, Math.max(minThr, base + margin));
+  }
+  return {
+    /** Feed one eyes-closed score per frame (only open-eye frames teach it). */
+    update(v, minThr) {
+      if (typeof v !== 'number') return;
+      // a real close (high score) does not move the baseline; a narrow open eye
+      // above the fixed line still teaches it, or it could never learn
+      if (v >= Math.max(threshold(minThr), learnBelow)) return;
+      base = base === null ? v : base + alpha * (v - base);
+    },
+    threshold,
+    get base() {
+      return base;
+    },
+    reset() {
+      base = null;
+    },
+  };
+}
+
+/**
+ * Eyes-closed decision for one frame, or null when the face is not tracked.
+ * Raising the eyebrows can make the eye score jump (third test), so while the
+ * brows are clearly up the eyes never count as closed.
+ */
+export function eyesClosedNow(blendshapes, closedThr, browGuard = 0.5) {
+  const v = eyesClosedValue(blendshapes);
+  if (v === null) return null;
+  const brow = typeof blendshapes.browInnerUp === 'number' ? blendshapes.browInnerUp : 0;
+  if (brow >= browGuard) return false;
+  return v >= closedThr;
+}

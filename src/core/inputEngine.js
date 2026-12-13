@@ -10,7 +10,7 @@
 import { scaleRange, poseToScreen, rangeAroundCenter, averagePose, DEFAULT_RANGE } from '../input/headPointer.js';
 import { createPointSmoother, createDeadband } from '../input/smoothing.js';
 import { createDwell } from '../input/dwell.js';
-import { createTrigger, createHoldDetector, blendshapeValue, eyesClosedValue, winkValues } from '../input/faceClick.js';
+import { createTrigger, createHoldDetector, blendshapeValue, eyesClosedValue, winkValues, createEyeBaseline, eyesClosedNow } from '../input/faceClick.js';
 import { createInputController, STATE } from './inputController.js';
 import { motionSettings } from './settings.js';
 import { createGestureMap } from './gestureMap.js';
@@ -38,6 +38,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
   const controller = createInputController({ confirmTimeoutMs: cfg.confirmTimeoutMs });
   const gestureMap = createGestureMap(cfg);
   const eyeClick = createEyeClick(eyeClickOpts(cfg));
+  const eyeBase = createEyeBaseline(); // personal "eyes closed" line (small eyes)
 
   let cursor = { x: screen.width / 2, y: screen.height / 2 };
   let onButton = false; // was the cursor over something clickable last frame?
@@ -122,10 +123,13 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
         ? blendshapeValue(face.blendshapes, cfg.faceClickGesture)
         : null;
       // "Close eyes, then open": closing the eyes freezes the pointer; opening clicks.
+      // eyes closed this frame, against the user's own open-eye level
+      if (face) eyeBase.update(eyesClosedValue(face.blendshapes), cfg.eyesClosedThreshold);
+      const closedThr = eyeBase.threshold(cfg.eyesClosedThreshold);
+      const eyesShut = face ? eyesClosedNow(face.blendshapes, closedThr) : null;
       let eye = { locked: false, fired: false, progress: 0 };
       if (eyesMode) {
-        const closed = face ? eyesClosedValue(face.blendshapes) : null;
-        eye = eyeClick.update(closed === null ? null : closed >= cfg.eyesClosedThreshold, t);
+        eye = eyeClick.update(eyesShut, t);
       } else {
         eyeClick.reset();
       }
@@ -200,8 +204,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
       let eyesProgress = 0;
       const pauseByEyes = cfg.eyesPauseEnabled || !cfg.handEnabled; // always keep one pause signal
       if (pauseByEyes) {
-        const closed = face ? eyesClosedValue(face.blendshapes) : null;
-        const r = eyesHold.update(closed === null ? null : closed >= cfg.eyesClosedThreshold, t);
+        const r = eyesHold.update(eyesShut, t);
         eyesProgress = r.progress;
         if (r.fired) actions.push(...controller.handle({ type: 'togglePause', source: 'eyes', t }));
       }
@@ -231,6 +234,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
         progress: { dwell: dwellProgress, face: faceProgress, eyes: eyesProgress, palm: palmProgress },
         faceLevel,
         extraLevels,
+        eyesThreshold: closedThr,
       };
     },
   };

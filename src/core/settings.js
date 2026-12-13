@@ -117,7 +117,8 @@ export function mergeSettings(saved) {
 const pickable = PICKABLE_GESTURES.map((g) => [g.id, g.label]);
 export const SETTING_SPECS = Object.freeze([
   { key: 'cursorSpeed', label: 'Cursor speed', type: 'scale', levels: [0.6, 0.8, 1.0, 1.2, 1.4], ends: ['slow', 'fast'] },
-  { key: 'faceClickGesture', label: 'Click with', type: 'choice', options: [['wink', 'Winks'], ['eyesShut', 'Close eyes, then open'], ...pickable] },
+  // no wink: in the third test the tester could not wink at all, so it left the lists
+  { key: 'faceClickGesture', label: 'Click with', type: 'choice', options: [['eyesShut', 'Close eyes, then open'], ...pickable] },
   { key: 'rightClickGesture', label: 'Right click with', type: 'choice', options: [['', 'Off'], ...pickable] },
   { key: 'scrollDownGesture', label: 'Scroll down with', type: 'choice', options: [['', 'Off'], ...pickable] },
   { key: 'scrollUpGesture', label: 'Scroll up with', type: 'choice', options: [['', 'Off'], ...pickable] },
