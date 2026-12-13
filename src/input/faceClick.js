@@ -218,7 +218,9 @@ export function createHoldDetector({ holdMs = 2000, graceMs = 300, releaseFrames
  * line `margin` above it, never below the user's setting and never above `max`.
  * A real close (score ~0.9) still counts; a narrow open eye no longer does.
  */
-export function createEyeBaseline({ alpha = 0.02, margin = 0.25, max = 0.8, learnBelow = 0.7 } = {}) {
+// Dec 13 (Ben): margin 0.25 with a 0.8 cap put the "closed" line above what his
+// closed eyes reach (open ~0.61 when looking down), so the 2 s pause never fired.
+export function createEyeBaseline({ alpha = 0.02, margin = 0.12, max = 0.72, learnBelow = 0.7 } = {}) {
   let base = null;
   function threshold(minThr) {
     if (base === null) return minThr;
