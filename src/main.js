@@ -226,6 +226,7 @@ function applyActions(actions) {
         break;
       case 'paused':
         feedback.beep('pause');
+        feedback.toast('Paused 😌 Close your eyes for 2 s again to go on.'); // sound can be locked until a first key press
         break;
       case 'resumed':
         feedback.beep('resume');

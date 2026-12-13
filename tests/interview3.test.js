@@ -36,6 +36,17 @@ describe('personal eyes-closed line (small eyes)', () => {
     expect(eyesClosedNow({ eyeBlinkLeft: 0.82, eyeBlinkRight: 0.78, browInnerUp: 0.1 }, thr)).toBe(true);
     expect(eyesClosedNow({ eyeBlinkLeft: 0.7, eyeBlinkRight: 0.61, browInnerUp: 0.1 }, thr)).toBe(false);
   });
+  it('Ben, Dec 13: a close that wobbles around the line, with brows a bit up, still pauses', () => {
+    const engine = createInputEngine({ settings: { ...DEFAULT_SETTINGS }, screen, hitTest: noHit });
+    run(engine, 0, 8000, () => ({ pose: { yaw: 0, pitch: 0 }, blendshapes: { eyeBlinkLeft: 0.7, eyeBlinkRight: 0.61, browInnerUp: 0.2 } }));
+    let i = 0;
+    const close = run(engine, 8000, 11000, () => {
+      i += 1;
+      const v = i % 7 === 0 ? 0.68 : 0.8; // one frame in seven dips under the line
+      return { pose: { yaw: 0, pitch: 0 }, blendshapes: { eyeBlinkLeft: v, eyeBlinkRight: v, browInnerUp: 0.55 } };
+    });
+    expect(close).toContain('paused');
+  });
   it('raised eyebrows never count as closed eyes', () => {
     expect(eyesClosedNow({ eyeBlinkLeft: 0.7, eyeBlinkRight: 0.7, browInnerUp: 0.8 }, 0.55)).toBe(false);
     expect(eyesClosedNow({ eyeBlinkLeft: 0.7, eyeBlinkRight: 0.7, browInnerUp: 0.1 }, 0.55)).toBe(true);

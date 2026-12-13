@@ -164,8 +164,11 @@ export function winkValues(blendshapes, { closed = 0.5, open = 0.3, swap = false
  * Used for "eyes closed 2 s = pause" and "open palm 1.5 s = pause".
  * Must become inactive for `releaseFrames` frames before it can fire again.
  */
-export function createHoldDetector({ holdMs = 2000, graceMs = 300, releaseFrames = 5 } = {}) {
+// dropFrames (Dec 13, Ben): a closed-eye score wobbling around the line for one or
+// two frames used to restart the 2 s timer, so the pause never came.
+export function createHoldDetector({ holdMs = 2000, graceMs = 300, releaseFrames = 5, dropFrames = 4 } = {}) {
   let since = null;
+  let dropCount = 0;
   let lostSince = null;
   let latched = false;
   let lowCount = 0;
@@ -186,9 +189,12 @@ export function createHoldDetector({ holdMs = 2000, graceMs = 300, releaseFrames
         return { fired: false, progress: 0 };
       }
       if (!active) {
+        dropCount += 1;
+        if (since !== null && dropCount < dropFrames) return { fired: false, progress: Math.min(1, (t - since) / holdMs) };
         since = null;
         return { fired: false, progress: 0 };
       }
+      dropCount = 0;
       if (since === null) since = t;
       const progress = Math.min(1, (t - since) / holdMs);
       if (progress >= 1) {
@@ -250,7 +256,7 @@ export function createEyeBaseline({ alpha = 0.02, margin = 0.12, max = 0.72, lea
  * Raising the eyebrows can make the eye score jump (third test), so while the
  * brows are clearly up the eyes never count as closed.
  */
-export function eyesClosedNow(blendshapes, closedThr, browGuard = 0.5) {
+export function eyesClosedNow(blendshapes, closedThr, browGuard = 0.7) {
   const v = eyesClosedValue(blendshapes);
   if (v === null) return null;
   const brow = typeof blendshapes.browInnerUp === 'number' ? blendshapes.browInnerUp : 0;
