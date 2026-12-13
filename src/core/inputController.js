@@ -2,7 +2,7 @@
 // States:
 //   ACTIVE     - clicks go through
 //   PAUSED     - nothing fires except the pause toggle (to resume)
-//   CONFIRMING - a high-risk click is waiting for a second, DIFFERENT signal
+//   CONFIRMING - a high-risk click is waiting for a second press on "Yes"
 //
 // Pure logic: events in, actions out. The UI does the actual clicking.
 
@@ -77,9 +77,10 @@ export function createInputController({ confirmTimeoutMs = 6000, initial = STATE
           if (e.t > pending.deadline) {
             cancel('timeout', actions);
             setState(STATE.ACTIVE, actions);
-          } else if (e.source === pending.source) {
-            actions.push({ type: 'confirmRejected', reason: 'sameSource', needed: 'different', source: e.source });
           } else {
+            // Any signal on "Yes" confirms (Ben, Dec 13: "Yes, do it" with the
+            // same signal did nothing, which felt broken). The safety step is
+            // the dialog itself: a second, separate press on "Yes".
             const p = pending;
             pending = null;
             actions.push({ type: 'confirmed', targetId: p.targetId, source: e.source });

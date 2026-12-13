@@ -1,7 +1,6 @@
 // Practice task (c): a mock form with a high-risk "Delete my account" button.
 const TOPICS = ['Local news', 'Sports', 'Health'];
 const FREQS = ['Daily', 'Weekly', 'Monthly'];
-const GOAL = { topic: 'Sports', freq: 'Weekly' };
 
 export function createFormScreen({ root, feedback, onTaskDone }) {
   const task = root.querySelector('#form-task');
@@ -30,12 +29,11 @@ export function createFormScreen({ root, feedback, onTaskDone }) {
       feedback.toast('Please choose a topic and how often first.', { kind: 'warn' });
       return;
     }
+    // No fixed answer (Ben, Dec 13): any choice the user likes is saved.
     feedback.toast(`Saved: ${state.topic}, ${state.freq}`);
-    if (state.topic === GOAL.topic && state.freq === GOAL.freq) {
-      task.textContent = 'Task done! You saved Sports, Weekly, and did not delete your account.';
-      task.classList.add('done');
-      onTaskDone?.('form');
-    }
+    task.textContent = `Saved: ${state.topic}, ${state.freq}. Change it any time.`;
+    task.classList.add('done');
+    onTaskDone?.('form');
   });
 
   const del = root.querySelector('#form-delete');
@@ -49,7 +47,7 @@ export function createFormScreen({ root, feedback, onTaskDone }) {
     state.topic = null;
     state.freq = null;
     [...topicButtons, ...freqButtons].forEach((b) => b.setAttribute('aria-pressed', 'false'));
-    task.textContent = `Task: choose "${GOAL.topic}" and "${GOAL.freq}", then press Save. Do not delete the account.`;
+    task.textContent = 'Pick any topic and how often you want it, then press Save.';
     task.classList.remove('done');
   }
 

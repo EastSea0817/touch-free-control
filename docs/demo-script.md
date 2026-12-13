@@ -40,7 +40,7 @@ I do everything with my head and face only. My hands stay in my lap.
    then **Fit the cursor to me**: I turn my head to the centre and the four corners.
 3. **Task (b): news.** From Home I open **Read the news** and wink to open the library article.
    *Point out: normal blinking and talking while I explain do not click (two eyes, under 0.3 s).*
-4. **Safety.** In **Fill in a form** I choose Sports and Weekly and press Save. Then I wink on
+4. **Safety.** In **Fill in a form** I choose any topic and how often and press Save. Then I wink on
    **Delete my account**: it does NOT delete; it asks "Confirm?" and wants a *different* signal.
    I let the timer run out, and nothing happens. *Point out: confirmation-gated high-risk actions.*
 5. **Pause and settings.** I close both eyes for 2 seconds: PAUSED, and a wink does nothing.

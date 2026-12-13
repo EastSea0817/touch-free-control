@@ -49,7 +49,7 @@ flowchart LR
      A move does only one job at a time.
 6. **Pause:** both eyes closed for 2 s toggles PAUSED. Nothing is clicked while paused.
 7. **Input controller** (ACTIVE / PAUSED / CONFIRMING): the only place that says yes or no to a click.
-   Risky buttons (`data-risk="high"`) need a second, *different* signal; a timeout cancels.
+   Risky buttons (`data-risk="high"`) ask "Confirm?" and need a second press on "Yes" (any signal); a timeout cancels.
    Real mouse and keyboard clicks also go through it, so there is no side door around these rules.
 8. **Output.**
    - Web app: a virtual cursor inside my own pages (a browser cannot move the real mouse).

@@ -31,7 +31,6 @@ const PARAMS = new URLSearchParams(location.search);
 const DEV = PARAMS.get('dev') === '1';
 const VERSION = typeof __APP_VERSION__ === 'undefined' ? 'dev' : __APP_VERSION__;
 const NO_FACE_MS = 2500;
-const SOURCE_NAMES = { face: 'a facial gesture', wink: 'a left wink', dwell: 'dwell (holding still)', hand: 'a fist', keyboard: 'the keyboard', mouse: 'the mouse' };
 
 // ---------- state ----------
 const profile = loadProfile();
@@ -132,10 +131,7 @@ function showConfirm(pending) {
   const el = byKey.get(pending.targetId)?.deref();
   const what = el?.dataset.confirmText || `Do "${el?.textContent?.trim() || 'this action'}"?`;
   $('#confirm-text').textContent = what;
-  const others = availableSources().filter((s) => s !== pending.source);
-  $('#confirm-how').textContent =
-    `I used ${SOURCE_NAMES[pending.source] ?? pending.source} for the first step. To confirm, point at "Yes" and use a different signal: ` +
-    others.map((s) => SOURCE_NAMES[s]).join(' or ') + '.';
+  $('#confirm-how').textContent = 'Press "Yes, do it" to go on, or "Cancel". Any click works: look and hold, a face move, the mouse or the keyboard.';
   $('#confirm').classList.remove('hidden');
   const bar = $('#confirm-timer');
   const total = pending.deadline - performance.now();
@@ -148,15 +144,6 @@ function showConfirm(pending) {
 function hideConfirm() {
   clearInterval(confirmTimer);
   $('#confirm').classList.add('hidden');
-}
-
-function availableSources() {
-  const s = [];
-  if (settings.faceClickEnabled) s.push(settings.faceClickGesture === 'wink' ? 'wink' : 'face');
-  if (settings.dwellEnabled) s.push('dwell');
-  if (settings.handEnabled) s.push('hand');
-  s.push('mouse', 'keyboard');
-  return s;
 }
 
 // Scroll move (Gameface-style map): scroll the box under the cursor, or the page.

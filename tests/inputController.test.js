@@ -39,15 +39,19 @@ describe('inputController state machine', () => {
     expect(c.state).toBe(STATE.CONFIRMING);
   });
 
-  it('CONFIRMING: the SAME signal is rejected, a different one confirms', () => {
+  it('CONFIRMING: pressing "Yes" with ANY signal confirms, even the same one (Ben, Dec 13)', () => {
     const c = createInputController();
-    c.handle({ type: 'click', source: 'face', risk: 'high', targetId: 'del', t: 0 });
-    expect(types(c.handle({ type: 'confirm', source: 'face', t: 100 }))).toEqual(['confirmRejected']);
-    expect(c.state).toBe(STATE.CONFIRMING);
-    const a = c.handle({ type: 'confirm', source: 'dwell', t: 200 });
+    c.handle({ type: 'click', source: 'mouse', risk: 'high', targetId: 'del', t: 0 });
+    const a = c.handle({ type: 'confirm', source: 'mouse', t: 100 });
     expect(types(a)).toEqual(['confirmed', 'click', 'state']);
     expect(a[1].targetId).toBe('del');
     expect(c.state).toBe(STATE.ACTIVE);
+  });
+
+  it('CONFIRMING: a different signal confirms too', () => {
+    const c = createInputController();
+    c.handle({ type: 'click', source: 'face', risk: 'high', targetId: 'del', t: 0 });
+    expect(types(c.handle({ type: 'confirm', source: 'dwell', t: 200 }))).toEqual(['confirmed', 'click', 'state']);
   });
 
   it('CONFIRMING: other clicks are blocked', () => {
