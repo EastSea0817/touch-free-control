@@ -448,3 +448,8 @@ eyebrows = scroll up. No face click by default; face clicks stay optional in Set
 **Where I caught the AI being wrong:** it added a confirm to "Send reply" because an old comment in `src/core/sampleTask.js` said Send is high-risk. I had removed that confirm on purpose in PR #17 (testers got stuck). Reverted before merge; the stale comment is fixed.
 **Checked by AI:** `npm.cmd test` → 282 passed; `npm.cmd run build` passes.
 **I still need to check:** the docs describe only what I really did.
+
+## 2026-12-13 · v0.6.7: mutation test (Stryker)
+
+- What AI did: Claude set up Stryker (vitest runner) for the logic files and ran it.
+- What I checked: the score table in `docs/mutation-test.md` comes from the real run (3,341 mutants, 67.1%). No app code changed; all 288 tests still pass.
