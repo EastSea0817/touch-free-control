@@ -79,7 +79,7 @@ export function createMissionBoard({ root, getSettings, feedback, onSetup, onFin
       const key = x.needs === 'right' ? 'rightClickGesture' : 'scrollDownGesture';
       const s = getSettings();
       const why = x.needs === 'right'
-        ? (s.faceClickEnabled ? `Your click move (${gestureEmoji(s.faceClickGesture)} ${gestureLabel(s.faceClickGesture)}) only does a left click. ` : '') + 'Right click needs a different move. Pick one here and try it (or pick Wink as your click: right eye = right click).'
+        ? (s.faceClickEnabled ? `Your click move (${gestureEmoji(s.faceClickGesture)} ${gestureLabel(s.faceClickGesture)}) only does a left click. ` : '') + 'Right click needs a different move. Pick one here and try it.'
         : 'Scrolling needs its own face move. Pick one here and try it.';
       box.innerHTML = `<div class="mb-pick"><p>${why}</p><div class="move-mapper" id="mb-mapper"></div></div>`;
       mapper = createMoveMapper({ host: box.querySelector('#mb-mapper'), keys: [key], getSettings, onChange: (patch) => { onAssign(patch); render(); } });

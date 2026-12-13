@@ -3,6 +3,9 @@
 Branch: `claude/project-thread-d7vuzk` · PR #12 (includes PR #11 v0.5.2).
 Demo Day: **Sun Dec 13, 17:00 PT** (Ben presents first). Canvas submission: **Sat Dec 12, 23:59 PT**.
 
+## Update v0.6.3 (2026-12-12): fixes from usability test 3 (Sangyeol)
+`docs/interview3-sangyeol.md`. Personal eyes-closed line (small eyes paused by themselves), raised brows never count as closed, wink out of the lists. Tests: 262 pass.
+
 ## Update v0.6.2 (2026-12-12): fixes from usability test 2 (Sayeong)
 `docs/interview2-sayeong.md`. Sticky buttons (22 px), easier tilt up, top bar fix, calibration arrows, clearer guide text, big smile hidden, longer news. Tests: 255 pass.
 

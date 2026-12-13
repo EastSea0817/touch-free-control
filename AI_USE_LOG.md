@@ -413,3 +413,13 @@ so the centre moved down and the nose looked "higher" → cursor up.
 - Longer made-up news stories + Back button at the bottom (`src/ui/screens/news.js`, `index.html`).
 **Checked by AI:** `npm.cmd test` → 255 passed (new `tests/interview2.test.js`; `tests/interview1.test.js`, `tests/settings.test.js` updated for the hidden smile). `npm.cmd run build` passes. Browser (`?dev=1`): after scrolling Settings 1776 px the top bar is still at the top.
 **I still need to check with my camera:** the cursor holds on a button while I open my mouth; top corners are easier; calibration arrows show.
+
+## 2026-12-12 · v0.6.3: fixes from usability test 3 (Sangyeol)
+
+**Source:** my recorded 7-minute test with Sangyeol. Findings: `docs/interview3-sangyeol.md`.
+**Fix (AI generated):**
+- `src/input/faceClick.js`: `createEyeBaseline` (learns the user's open-eye score, puts the closed line 0.25 above it, 0.55–0.8) and `eyesClosedNow` (raised eyebrows never count as closed eyes).
+- `src/core/inputEngine.js`: pause and the close-eyes click use the personal line.
+- Wink removed from the pick lists: `src/core/settings.js`, `src/input/gestures.js` (`moveChoices`), `index.html`, `src/desktop/app.js`, `src/ui/missionBoard.js` text.
+**Checked by AI:** `npm.cmd test` → 262 passed (new `tests/interview3.test.js`; the 0.6-open-eye test fails on the old fixed line). `npm.cmd run build` passes.
+**I still need to check with my camera:** the 2-second pause still works for me; with narrow eyes (squint) it does not pause.

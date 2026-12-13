@@ -481,7 +481,6 @@ function renderGestureCards() {
   const host = $('#gesture-choice');
   if (host.childElementCount) return;
   const cards = [...PICKABLE_GESTURES.map((g) => ({ id: g.id, label: g.label, hint: g.hint })),
-    { id: 'wink', label: 'Wink', hint: 'Left eye = left click, right eye = right click.' },
     { id: 'eyesShut', label: 'Close eyes, then open', hint: 'Close both eyes to freeze the pointer, open them to click.' }];
   host.innerHTML = cards
     .map((g) => `<button class="gesture" data-g="${g.id}"><span class="g-emoji" aria-hidden="true"${g.id === 'mouthRight' ? ' style="transform:scaleX(-1)"' : ''}>${GESTURE_EMOJI[g.id]}</span><b>${g.label}</b><small>${g.hint}</small></button>`)

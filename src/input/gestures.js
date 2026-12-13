@@ -46,7 +46,7 @@ export function fireLevel(id, userOn) {
 export function moveChoices(settings, key) {
   const taken = takenGestures(settings, key);
   const list = key === 'faceClickGesture'
-    ? [{ id: 'wink', label: 'Wink' }, { id: EYES_SHUT, label: 'Close eyes, then open' }, ...PICKABLE_GESTURES]
+    ? [{ id: EYES_SHUT, label: 'Close eyes, then open' }, ...PICKABLE_GESTURES] // wink hidden after test 3 (many people cannot wink)
     : [{ id: '', label: 'Off' }, ...PICKABLE_GESTURES];
   // keep a hidden move visible if the user already picked it
   const cur = settings[key];
