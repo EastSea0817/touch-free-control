@@ -437,3 +437,14 @@ eyebrows = scroll up. No face click by default; face clicks stay optional in Set
 - Text: `index.html` (guide step 3), `src/ui/screens/onboarding.js`, `src/core/missions.js`, `src/ui/missionBoard.js`, `src/main.js` (status indicator), `README.md`.
 **Checked by AI:** `npm.cmd test` → 282 passed (new `tests/defaultMap.test.js`: defaults, migration, pucker/mouth/eyebrow actions, talking never scrolls, cursor holds while the mouth opens, no dwell click while scrolling, desktop first run). Older mechanics tests now use `tests/helpers/v063Settings.js` (the old defaults) so they still test the same thing. `npm.cmd run build` passes.
 **I still need to check with my camera:** look-and-hold on the real desktop (does it click too often while I read? is 1.2 s right?), the ring shows at the pointer and does not block the click, pucker right-clicks, open mouth scrolls without the cursor moving, eyebrows scroll up, talking does not scroll.
+
+## 2026-12-13 · Rubric check: web-first docs, no-ship note
+
+**Request (mine):** from now on update only the web version; do what the final-project rubric needs.
+**Changed (AI generated):**
+- `docs/rubric-checklist.md` (new): each rubric deliverable (A1–A11, B1–B10) → evidence in this repo, and what is missing. Slides, report and journal are mine to write.
+- `docs/beta-scope.md`, `docs/how-it-works.md`, `docs/verification.md` (web-first manual check + privacy/security audit), `docs/demo-script.md` (Demo Day script + hands-on tasks), `README.md`, `docs/HANDOFF.md`: the browser version is the beta; v0.6.4 default moves; Windows app paused.
+- No-ship decision written in `docs/beta-scope.md`: no personal k-NN classifier and no web "My insights" before Demo Day.
+**Where I caught the AI being wrong:** it added a confirm to "Send reply" because an old comment in `src/core/sampleTask.js` said Send is high-risk. I had removed that confirm on purpose in PR #17 (testers got stuck). Reverted before merge; the stale comment is fixed.
+**Checked by AI:** `npm.cmd test` → 282 passed; `npm.cmd run build` passes.
+**I still need to check:** the docs describe only what I really did.

@@ -18,7 +18,8 @@ Calmer cursor + dead zone, smaller nod down, "open now" pings for the close-eyes
 one-screen move picker (guide, Settings, missions), 1-5 setting buttons, Back button, smile/pucker stricter, unreliable moves hidden. Tests: 247 pass.
 
 ## Rules (from Ben, do not break)
-1. **The user picks the click move.** No move is the default for a new user (no "open mouth" default).
+1. **Default click = look and hold (dwell) only** (changed 2026-12-13). No face move clicks by default; face clicks are optional in Settings. Default map: pucker = right click, open mouth = scroll down, raise eyebrows = scroll up.
+1b. **Web version only for now** (2026-12-13). No Windows exe or desktop work until Ben asks.
 2. **Never take over the mouse by surprise.** New users start with the normal mouse. "Start Nohands" opens practice first; the real mouse is taken over only after practice, with a 3-second countdown. No auto-start unless the user turns on "Start Nohands when the app opens".
 3. **During practice the normal mouse stays normal.** The head moves only a dot inside the mission box.
 4. **Design for Sora's neck, not for more features** (professor's appraisal). Rest is built in. Keep the scope small; Demo Day is in 2 days.
