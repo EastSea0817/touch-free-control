@@ -54,6 +54,10 @@ export function createDwell({ dwellMs = 1200, radiusPx = 40 } = {}) {
       if (p) leaveFrom = { x: p.x, y: p.y };
       anchor = null;
     },
+    /** Start the dwell timer again, but keep waiting for a leave after a click. */
+    restart() {
+      anchor = null;
+    },
     reset() {
       anchor = null;
       leaveFrom = null;

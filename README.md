@@ -1,6 +1,6 @@
 # Touch-free Control
 
-**Move your computer's real mouse with your head and click with a wink, in every program. No hands, just a webcam.**
+**Move your computer's real mouse with your head and click by looking and holding still, in every program. No hands, just a webcam.**
 
 A free, open-source (Apache-2.0) tool for people who can't easily use their hands, for example after a spinal cord
 injury, with ALS or with a strong tremor. I am building it as my individual project for DA200 (Fall 2026).
@@ -11,9 +11,11 @@ injury, with ALS or with a strong tremor. I am building it as my individual proj
 | | How |
 | --- | --- |
 | 🖱️ **Move** | Turn your head. The real mouse pointer follows, in any app or website. |
-| 👉 **Click** | Wink and hold for 1.5 s (left eye = click, right eye = right click). Normal blinks never click. |
+| 👉 **Click** | Look and hold: keep the pointer still on a spot for about 1 s (a ring fills), and it clicks there. This is the default click; a face click (for example close eyes, then open) is optional in Settings. |
+| 😗 **Right click** | Pucker your lips (like a kiss) and hold a moment. |
+| 😮 🤨 **Scroll** | Open your mouth (the jaw goes down) = scroll down. Raise your eyebrows = scroll up. Held, it keeps scrolling; quick talking does not scroll. |
 | ⏸️ **Pause** | Close both eyes for 2 s (or Ctrl+Alt+P). Nothing is clicked while paused. |
-| 🎯 **Click lock** | While you hold a wink, the pointer stays still, so the click lands where you aimed. |
+| 🎯 **Click lock** | While you make a face move (pucker, open mouth, eyebrows, or a face click), the pointer stays still, so it does not drift. |
 | 🔒 **Privacy** | Camera frames are processed on your computer only. Nothing is stored or sent. |
 
 ## Try it
@@ -23,7 +25,7 @@ injury, with ALS or with a strong tremor. I am building it as my individual proj
   (Windows may warn about an unknown app: More info → Run anyway). Or build it yourself (see below).
 - **Browser demo (no install):** [eastsea0817.github.io/touch-free-control](https://eastsea0817.github.io/touch-free-control/)
   in Chrome with a webcam. A browser is not allowed to move the real mouse, so this demo moves a cursor
-  **inside its own practice pages only**. It is a quick way to feel the head pointer and wink click.
+  **inside its own practice pages only**. It is a quick way to feel the head pointer and the look-and-hold click.
 
 **Status:** student beta. What the beta must do, and what waits for later: [docs/beta-scope.md](docs/beta-scope.md).
 
@@ -82,7 +84,8 @@ tested (`npm test`, also on GitHub for every pull request), run by me by hand, a
 ## Browser demo (web version)
 
 - **Move the cursor** by turning my head.
-- **Click** by winking (left eye = click, right eye = right click, held 1.5 s), or by opening my mouth / raising my eyebrows, or by holding the cursor still on a target (dwell).
+- **Click** by looking at a target and holding the cursor still for about 1 second (dwell). This is the default from the first run (v0.6.4). A face move for clicking (close eyes then open, open mouth, raise eyebrows, pucker) is optional in Settings.
+- **Default face map (v0.6.4):** pucker lips = right click, open mouth = scroll down, raise eyebrows = scroll up. Each can be changed or switched off in Settings; one move never does two things.
 - **Pause** by closing both eyes for 2 seconds. Nothing is clicked while paused.
 - **Hand gestures** (optional, off by default): make a fist to click, hold an open palm for 1.5 s to pause.
 - **Risky buttons** (marked `data-risk="high"`) ask "Confirm?" and need a second, *different* signal. A timeout cancels.

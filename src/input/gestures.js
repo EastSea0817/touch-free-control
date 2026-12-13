@@ -26,6 +26,8 @@ export const FACE_GESTURES = Object.freeze([
 export const PICKABLE_GESTURES = Object.freeze(FACE_GESTURES.filter((g) => g.pickable));
 
 const SPECIAL_EMOJI = Object.freeze({ wink: '\u{1F609}', eyesShut: '\u{1F60C}' });
+// The default click (v0.6.4): no face move, look at a spot and hold still.
+export const LOOK_AND_HOLD = Object.freeze({ id: '', label: 'Look and hold (default)', emoji: '\u23F3' });
 
 /** Emoji for a move id ('' for none). */
 export function gestureEmoji(id) {
@@ -46,13 +48,17 @@ export function fireLevel(id, userOn) {
 export function moveChoices(settings, key) {
   const taken = takenGestures(settings, key);
   const list = key === 'faceClickGesture'
-    ? [{ id: EYES_SHUT, label: 'Close eyes, then open' }, ...PICKABLE_GESTURES] // wink hidden after test 3 (many people cannot wink)
+    ? [LOOK_AND_HOLD, { id: EYES_SHUT, label: 'Close eyes, then open' }, ...PICKABLE_GESTURES] // wink hidden after test 3 (many people cannot wink)
     : [{ id: '', label: 'Off' }, ...PICKABLE_GESTURES];
   // keep a hidden move visible if the user already picked it
   const cur = settings[key];
   if (cur && !list.some((g) => g.id === cur)) list.push(FACE_GESTURES.find((g) => g.id === cur) ?? { id: cur, label: cur });
-  const clickOn = key !== 'faceClickGesture' || settings.faceClickEnabled !== false;
-  return list.map((g) => ({ id: g.id, label: g.label, emoji: gestureEmoji(g.id), selected: clickOn && cur === g.id, taken: !!g.id && taken.has(g.id) }));
+  const isSelected = (id) => {
+    if (key !== 'faceClickGesture') return cur === id;
+    if (!id) return !settings.faceClickEnabled; // "Look and hold" = no face click
+    return !!settings.faceClickEnabled && cur === id;
+  };
+  return list.map((g) => ({ id: g.id, label: g.label, emoji: g.emoji ?? gestureEmoji(g.id), selected: isSelected(g.id), taken: !!g.id && taken.has(g.id) }));
 }
 
 /** One line for the status bar: which move does what right now. */
@@ -61,12 +67,13 @@ export function movesSummary(settings) {
   if (settings.faceClickEnabled) {
     if (settings.faceClickGesture === 'wink') parts.push(`Click ${gestureEmoji('wink')} left wink`, `Right click ${gestureEmoji('wink')} right wink`);
     else parts.push(`Click ${gestureEmoji(settings.faceClickGesture)} ${gestureLabel(settings.faceClickGesture)}`);
-  } else parts.push('Click: no face move yet');
+  } else if (settings.dwellEnabled) parts.push(`Click ${LOOK_AND_HOLD.emoji} look and hold`);
+  else parts.push('Click: none');
   for (const a of EXTRA_ACTIONS) {
     if (a.action === 'rightClick' && settings.faceClickEnabled && settings.faceClickGesture === 'wink') continue;
     if (settings[a.key]) parts.push(`${a.label} ${gestureEmoji(settings[a.key])} ${gestureLabel(settings[a.key])}`);
   }
-  if (settings.dwellEnabled) parts.push('Hold still = click');
+  if (settings.dwellEnabled && settings.faceClickEnabled) parts.push('Hold still = click');
   return parts.join(' \u00B7 ');
 }
 
@@ -94,7 +101,8 @@ export const EXTRA_ACTIONS = Object.freeze([
  */
 export function takenGestures(settings, exceptKey = null) {
   const taken = new Set();
-  if (exceptKey !== 'faceClickGesture' && settings.faceClickGesture !== 'wink' && settings.faceClickGesture !== EYES_SHUT) taken.add(settings.faceClickGesture);
+  const click = settings.faceClickEnabled !== false ? settings.faceClickGesture : '';
+  if (exceptKey !== 'faceClickGesture' && click && click !== 'wink' && click !== EYES_SHUT) taken.add(click);
   for (const a of EXTRA_ACTIONS) if (a.key !== exceptKey && settings[a.key]) taken.add(settings[a.key]);
   return taken;
 }

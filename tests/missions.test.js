@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createMissions, MISSIONS, BUBBLES, bubbleLayout, abilities } from '../src/core/missions.js';
-import { DEFAULT_SETTINGS } from '../src/core/settings.js';
+import { V063_SETTINGS as DEFAULT_SETTINGS } from './helpers/v063Settings.js'; // written for the v0.6.3 defaults
 
 const playAll = (m) => {
   [0, 1, 2, 3].forEach((i) => m.hit(i, 'hover'));

@@ -27,18 +27,25 @@ export const DEFAULT_SETTINGS = Object.freeze({
   dwellEnabled: true,
   dwellMs: 1200,
   dwellRadiusPx: 40,
-  // Face click (primary)
-  faceClickEnabled: true,
-  faceClickGesture: 'wink', // 'wink', 'eyesShut' or any id in src/input/gestures.js
+  // Face click (optional). Since v0.6.4 (Ben, 2026-12-13) the default click is
+  // dwell only: look at a spot and hold still = click. No face move clicks
+  // until the user picks one in Settings ('' = none).
+  faceClickEnabled: false,
+  faceClickGesture: '', // '', 'eyesShut' or any id in src/input/gestures.js ('wink' for old profiles)
   // "Close eyes, then open" click (eyesShut): a close this long clicks on opening.
   // Shorter = a normal blink (ignored). Longer = no click (long close = pause).
   eyeClickMinMs: 500,
   eyeClickMaxMs: 1500,
-  // Extra actions on other face moves (like Gameface). '' = off; the user picks.
-  rightClickGesture: '',
-  scrollDownGesture: '',
-  scrollUpGesture: '',
+  // Extra actions on other face moves (like Gameface). '' = off.
+  // Default face map since v0.6.4 (Ben, 2026-12-13): pucker = right click,
+  // open mouth (jaw goes down) = scroll down, raise eyebrows = scroll up.
+  rightClickGesture: 'mouthPucker',
+  scrollDownGesture: 'jawOpen',
+  scrollUpGesture: 'browInnerUp',
   scrollRepeatMs: 350, // while a scroll move is held, scroll again this often
+  // A scroll move must be held this long before the first scroll, so a quick
+  // mouth opening while talking never scrolls (talking syllables are shorter).
+  scrollHoldMs: 300,
   // Wink mode: left eye = left click, right eye = right click
   winkClosed: 0.5, // the closed eye must be at least this
   winkOpen: 0.3, // the other eye must stay below this (a normal blink closes both)
@@ -72,10 +79,14 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // Off by default: a new user starts with a normal mouse in hand (src/desktop/firstRun.js).
   startOnLaunch: false,
   // Bumped when defaults change so much that old saved values should go.
-  settingsVersion: 2,
+  settingsVersion: 3,
 });
 
-export const SETTINGS_VERSION = 2;
+export const SETTINGS_VERSION = 3;
+// Version 3 (v0.6.4): new default face map. Extra moves still set to Off
+// ('' was the old default) get the new defaults, unless that move is already
+// the user's own click move or used by another action.
+const NEW_MOVE_DEFAULTS_V3 = Object.freeze(['rightClickGesture', 'scrollDownGesture', 'scrollUpGesture']);
 // Saved before version 2: cursor speed 1.2 / smoothing 0.5 were too twitchy,
 // so these keys go back to the new defaults once.
 const RESET_ON_UPGRADE = Object.freeze(['cursorSpeed', 'smoothing', 'confirmTimeoutMs']);
@@ -96,13 +107,28 @@ export function motionSettings(s) {
   };
 }
 
+/** Give the v3 default moves to extra actions that are Off, never taking a move in use. */
+function fillNewMoveDefaults(out) {
+  for (const key of NEW_MOVE_DEFAULTS_V3) {
+    if (out[key]) continue;
+    const id = DEFAULT_SETTINGS[key];
+    const usedByClick = out.faceClickEnabled && out.faceClickGesture === id;
+    const usedByOther = NEW_MOVE_DEFAULTS_V3.some((k) => k !== key && out[k] === id);
+    if (!usedByClick && !usedByOther) out[key] = id;
+  }
+}
+
 export function mergeSettings(saved) {
   const out = { ...DEFAULT_SETTINGS };
   if (saved && typeof saved === 'object') {
     for (const key of Object.keys(DEFAULT_SETTINGS)) {
       if (typeof saved[key] === typeof DEFAULT_SETTINGS[key]) out[key] = saved[key];
     }
-    if (saved.settingsVersion !== SETTINGS_VERSION) for (const key of RESET_ON_UPGRADE) out[key] = DEFAULT_SETTINGS[key];
+    const savedVersion = typeof saved.settingsVersion === 'number' ? saved.settingsVersion : 1;
+    if (savedVersion < 2) for (const key of RESET_ON_UPGRADE) out[key] = DEFAULT_SETTINGS[key];
+    if (savedVersion < 3) fillNewMoveDefaults(out);
+    // no face click picked: hold-still click is the only way to click, so it stays on
+    if (!out.faceClickEnabled) out.dwellEnabled = true;
   }
   out.settingsVersion = SETTINGS_VERSION;
   return out;
@@ -118,7 +144,7 @@ const pickable = PICKABLE_GESTURES.map((g) => [g.id, g.label]);
 export const SETTING_SPECS = Object.freeze([
   { key: 'cursorSpeed', label: 'Cursor speed', type: 'scale', levels: [0.6, 0.8, 1.0, 1.2, 1.4], ends: ['slow', 'fast'] },
   // no wink: in the third test the tester could not wink at all, so it left the lists
-  { key: 'faceClickGesture', label: 'Click with', type: 'choice', options: [['eyesShut', 'Close eyes, then open'], ...pickable] },
+  { key: 'faceClickGesture', label: 'Click with', type: 'choice', options: [['', 'Look and hold (default)'], ['eyesShut', 'Close eyes, then open'], ...pickable] },
   { key: 'rightClickGesture', label: 'Right click with', type: 'choice', options: [['', 'Off'], ...pickable] },
   { key: 'scrollDownGesture', label: 'Scroll down with', type: 'choice', options: [['', 'Off'], ...pickable] },
   { key: 'scrollUpGesture', label: 'Scroll up with', type: 'choice', options: [['', 'Off'], ...pickable] },
@@ -187,7 +213,7 @@ export function stepSetting(settings, key, dir = 1) {
   }
   if (['rightClickGesture', 'scrollDownGesture', 'scrollUpGesture'].includes(key)) {
     // never two actions on one move: skip moves that are taken
-    const taken = new Set([settings.faceClickGesture, ...['rightClickGesture', 'scrollDownGesture', 'scrollUpGesture'].filter((k) => k !== key).map((k) => settings[k])].filter(Boolean));
+    const taken = new Set([settings.faceClickEnabled ? settings.faceClickGesture : '', ...['rightClickGesture', 'scrollDownGesture', 'scrollUpGesture'].filter((k) => k !== key).map((k) => settings[k])].filter(Boolean));
     const ids = spec.options.map(([id]) => id);
     let i = Math.max(0, ids.indexOf(settings[key]));
     for (let n = 0; n < ids.length; n++) {
@@ -210,10 +236,17 @@ export function formatSetting(spec, value) {
 
 /**
  * Apply a settings change. Picking a click move ("Click with") also turns the
- * face click on: on the web a new visitor starts with it off until they pick.
+ * face click on; picking "Look and hold" ('') turns it off and keeps the
+ * hold-still click on (then it is the only way to click).
  */
 export function applySettingsPatch(settings, patch) {
   const next = { ...settings, ...patch };
-  if ('faceClickGesture' in patch && patch.faceClickGesture) next.faceClickEnabled = true;
+  if ('faceClickGesture' in patch) {
+    if (patch.faceClickGesture) next.faceClickEnabled = true;
+    else {
+      next.faceClickEnabled = false;
+      next.dwellEnabled = true;
+    }
+  }
   return next;
 }

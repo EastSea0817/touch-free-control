@@ -30,18 +30,20 @@ export function shouldAutoStart({ onboarded, startOnLaunch }) {
 }
 
 /**
- * Settings for this launch. A brand-new user gets the main Nohands click
- * (open mouth); someone who already finished setup keeps what they chose.
+ * Settings for this launch. A brand-new user starts with look-and-hold as the
+ * only click (Ben, 2026-12-13: "the default click is just looking at a spot for
+ * a few seconds"), plus the default face map for right click and scrolling.
+ * Someone who already finished setup keeps what they chose.
  */
 export function launchSettings(settings, onboarded) {
-  return onboarded ? settings : { ...settings, faceClickGesture: 'jawOpen' };
+  return onboarded ? settings : { ...settings, faceClickEnabled: false, dwellEnabled: true };
 }
 
 /**
- * The click step asks the user to PICK a click move (Ben, 2026-12-10): a new
- * user sees no move pre-selected and cannot go on until they choose one.
- * Someone who already finished setup keeps their earlier choice.
+ * Is the click step done? Since v0.6.4 look-and-hold is pre-selected, so a
+ * new user can go on without picking a face move (it is optional). Before,
+ * a new user had to pick one (Ben, 2026-12-10).
  */
-export function clickChoiceMade(onboarded, pickedThisRun) {
-  return !!(onboarded || pickedThisRun);
+export function clickChoiceMade(settings) {
+  return !!(settings.dwellEnabled || settings.faceClickEnabled);
 }

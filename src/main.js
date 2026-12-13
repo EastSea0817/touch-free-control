@@ -390,10 +390,10 @@ function render(out, frame) {
   applyActions(out.actions);
   indicator.update({
     faceSeen: !!frame?.face,
-    clickLevel: out.faceLevel,
-    clickThreshold: settings.faceClickOn,
+    clickLevel: settings.faceClickEnabled ? out.faceLevel : out.progress.dwell,
+    clickThreshold: settings.faceClickEnabled ? settings.faceClickOn : 1,
     clickFiring: out.progress.face > 0,
-    clickLabel: (GESTURES[settings.faceClickGesture] ?? GESTURES.wink).label,
+    clickLabel: settings.faceClickEnabled ? (GESTURES[settings.faceClickGesture] ?? GESTURES.wink).label : 'Look & hold',
     eyesProgress: out.progress.eyes,
     handEnabled: settings.handEnabled,
     handKind: out.detected.hand,

@@ -5,6 +5,8 @@
 import { FACE_GESTURES, gestureLabel, EYES_SHUT, fireLevel } from '../input/gestures.js';
 import { blendshapeValue, eyesClosedValue } from '../input/faceClick.js';
 
+export const DWELL_HELP = 'Look at the spot you want and keep the pointer still for about 1 second: a ring fills around it, then it clicks there. Move away and come back to click again.';
+
 export const GESTURE_HELP = Object.freeze({
   ...Object.fromEntries(FACE_GESTURES.map((g) => [g.id, g.hint])),
   wink: 'Close ONE eye and hold it: left eye = left click, right eye = right click. Normal blinks close both eyes and never click.',
@@ -27,6 +29,7 @@ const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
  */
 export function gestureMeters(blendshapes, settings) {
   const b = blendshapes ?? {};
+  if (!settings.faceClickEnabled || !settings.faceClickGesture) return []; // look-and-hold: no face click to measure
   if (settings.faceClickGesture === 'wink') {
     let l = num(b.eyeBlinkLeft);
     let r = num(b.eyeBlinkRight);
@@ -70,5 +73,5 @@ export function clickIntent(blendshapes, settings, progress = 0, early = 0.6) {
     return (l >= start && r <= open) || (r >= start && l <= open);
   }
   const m = meters[0];
-  return m.value !== null && m.value >= m.threshold * early;
+  return !!m && m.value !== null && m.value >= m.threshold * early;
 }

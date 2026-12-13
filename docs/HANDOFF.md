@@ -3,6 +3,9 @@
 Branch: `claude/project-thread-d7vuzk` · PR #12 (includes PR #11 v0.5.2).
 Demo Day: **Sun Dec 13, 17:00 PT** (Ben presents first). Canvas submission: **Sat Dec 12, 23:59 PT**.
 
+## Update v0.6.4 (2026-12-13): new default face map
+Default click = look and hold only (web and desktop, from the first run). Pucker = right click, open mouth = scroll down, raise eyebrows = scroll up. Saved profiles keep their choices (settings v3 migration). Desktop gets look-and-hold with a ring at the pointer. Tests: 282 pass.
+
 ## Update v0.6.3 (2026-12-12): fixes from usability test 3 (Sangyeol)
 `docs/interview3-sangyeol.md`. Personal eyes-closed line (small eyes paused by themselves), raised brows never count as closed, wink out of the lists. Tests: 262 pass.
 

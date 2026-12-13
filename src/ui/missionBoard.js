@@ -105,7 +105,7 @@ export function createMissionBoard({ root, getSettings, feedback, onSetup, onFin
       m.start(performance.now());
     } else if (x.id === 'right') {
       box.innerHTML = target(0, 50, 50, 130, '🎁', false, 'gift');
-      $('#mb-note').textContent = 'A normal click does nothing here: use your right-click move.';
+      $('#mb-note').textContent = `A normal click does nothing here: use your right-click move (${gestureEmoji(getSettings().rightClickGesture)} ${gestureLabel(getSettings().rightClickGesture)}).`;
     } else if (x.id === 'scroll') {
       const rows = ['🌳 Tree', '🌷 Flower', '🚲 Bike', '☕ Coffee', '📚 Books', '🎈 Balloon', '🍎 Apple', '🎵 Music', '⚽ Ball', '🌙 Moon', '🧦 Socks', '🪴 Plant'];
       box.innerHTML = `<div class="mb-scroll" id="mb-scroll">${rows.map((r) => `<div class="mb-row">${r}</div>`).join('')}

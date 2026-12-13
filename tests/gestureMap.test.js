@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createGestureMap, makeRepeater } from '../src/core/gestureMap.js';
-import { DEFAULT_SETTINGS } from '../src/core/settings.js';
+import { V063_SETTINGS as DEFAULT_SETTINGS } from './helpers/v063Settings.js'; // written for the v0.6.3 defaults
 import { assignGesture, takenGestures, gestureLabel } from '../src/input/gestures.js';
 import { blendshapeValue } from '../src/input/faceClick.js';
 import { createInputEngine } from '../src/core/inputEngine.js';
@@ -30,7 +30,8 @@ describe('Gameface-style gesture map', () => {
     expect(acts.every((a) => a.type === 'scroll' && a.dir === 1)).toBe(true);
     const after = run(m, Array.from({ length: 20 }, (_, i) => [2000 + i * 33, { mouthPucker: 0.05 }]));
     expect(after).toEqual([]);
-    const up = run(m, Array.from({ length: 6 }, (_, i) => [3000 + i * 33, { browDownLeft: 0.9, browDownRight: 0.9 }]));
+    // held just past the 300 ms scroll hold (v0.6.4), short of the 350 ms repeat
+    const up = run(m, Array.from({ length: 11 }, (_, i) => [3000 + i * 33, { browDownLeft: 0.9, browDownRight: 0.9 }]));
     expect(up).toEqual([{ type: 'scroll', dir: -1 }]);
   });
 
@@ -43,7 +44,7 @@ describe('Gameface-style gesture map', () => {
   it('lost face resets a scroll repeat', () => {
     const r = makeRepeater();
     const c = cfg();
-    expect([0, 1, 2, 3].map((i) => r.update(0.9, i * 33, c)).filter(Boolean).length).toBe(1);
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => r.update(0.9, i * 33, c)).filter(Boolean).length).toBe(1);
     expect(r.update(null, 200, c)).toBe(false);
     expect(r.update(0.9, 5000, c)).toBe(false); // must be confirmed again
   });
@@ -74,7 +75,7 @@ describe('Gameface-style gesture map', () => {
     const acts = [];
     for (let i = 0; i < 30; i++) acts.push(...engine.process({ t: i * 33, face: { pose, blendshapes: { mouthSmileLeft: 0.9, mouthSmileRight: 0.9 } }, hand: null }).actions);
     for (let i = 0; i < 20; i++) acts.push(...engine.process({ t: 2000 + i * 33, face: { pose, blendshapes: {} }, hand: null }).actions);
-    for (let i = 0; i < 8; i++) acts.push(...engine.process({ t: 4000 + i * 33, face: { pose, blendshapes: { mouthPucker: 0.9 } }, hand: null }).actions);
+    for (let i = 0; i < 12; i++) acts.push(...engine.process({ t: 4000 + i * 33, face: { pose, blendshapes: { mouthPucker: 0.9 } }, hand: null }).actions);
     expect(acts.filter((a) => a.type === 'click' && a.button === 'right').length).toBe(1);
     expect(acts.filter((a) => a.type === 'scroll' && a.dir === 1).length).toBe(1);
     expect(acts.filter((a) => a.type === 'click' && a.button !== 'right').length).toBe(0);

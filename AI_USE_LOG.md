@@ -423,3 +423,17 @@ so the centre moved down and the nose looked "higher" → cursor up.
 - Wink removed from the pick lists: `src/core/settings.js`, `src/input/gestures.js` (`moveChoices`), `index.html`, `src/desktop/app.js`, `src/ui/missionBoard.js` text.
 **Checked by AI:** `npm.cmd test` → 262 passed (new `tests/interview3.test.js`; the 0.6-open-eye test fails on the old fixed line). `npm.cmd run build` passes.
 **I still need to check with my camera:** the 2-second pause still works for me; with narrow eyes (squint) it does not pause.
+
+## 2026-12-13 · v0.6.4: new default face map (look and hold = click)
+
+**Request (mine):** from the first run, in the web try-out and the desktop app: the default click is only
+look-and-hold (dwell, the existing feature); pucker lips = right click; open mouth = scroll down; raise
+eyebrows = scroll up. No face click by default; face clicks stay optional in Settings.
+**Changed (AI generated):**
+- `src/core/settings.js`: new defaults (`faceClickEnabled: false`, `faceClickGesture: ''`, `rightClickGesture: 'mouthPucker'`, `scrollDownGesture: 'jawOpen'`, `scrollUpGesture: 'browInnerUp'`, `scrollHoldMs: 300`); settings version 3 with a one-time migration (extra moves that were Off get the new default unless that move is my click move or already used; my own choices stay); "Look and hold" ('') as a click choice; the version-2 speed reset no longer runs again.
+- `src/input/gestures.js`: "Look and hold (default)" in the click row; a disabled face click no longer blocks its move; status line says "look and hold".
+- `src/core/gestureMap.js` + `src/core/inputEngine.js`: right click / scroll moves work without a face click; the cursor holds still while a scroll / right-click move is being made (open mouth nods the head); no dwell click while such a move is held; a scroll move must be held 300 ms (talking does not scroll). `src/input/dwell.js`: `restart()`.
+- Desktop: `src/desktop/app.js`, `src/desktop/firstRun.js`, `src/desktop/meters.js`, `desktop.html`: look-and-hold works on the real desktop (any spot is a target while Nohands drives the mouse), pre-selected in setup step "Click gestures", face clicks marked optional, look-and-hold toggle + time in Settings. `electron/main.cjs`, `electron/preload.cjs`, new `electron/ring.html`, `electron/ring-preload.cjs`: a click-through ring around the real pointer shows the hold progress.
+- Text: `index.html` (guide step 3), `src/ui/screens/onboarding.js`, `src/core/missions.js`, `src/ui/missionBoard.js`, `src/main.js` (status indicator), `README.md`.
+**Checked by AI:** `npm.cmd test` → 282 passed (new `tests/defaultMap.test.js`: defaults, migration, pucker/mouth/eyebrow actions, talking never scrolls, cursor holds while the mouth opens, no dwell click while scrolling, desktop first run). Older mechanics tests now use `tests/helpers/v063Settings.js` (the old defaults) so they still test the same thing. `npm.cmd run build` passes.
+**I still need to check with my camera:** look-and-hold on the real desktop (does it click too often while I read? is 1.2 s right?), the ring shows at the pointer and does not block the click, pucker right-clicks, open mouth scrolls without the cursor moving, eyebrows scroll up, talking does not scroll.
