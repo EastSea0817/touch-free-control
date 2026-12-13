@@ -14,7 +14,8 @@ import { createCalibration } from '../input/calibration.js';
 import { createFeedback } from '../ui/feedback.js';
 import { createCursorGate } from './cursorGate.js';
 import { checkEnvironment, faceBox, averageBrightness } from './envCheck.js';
-import { gestureMeters, stepSensitivity, clickIntent, GESTURE_HELP } from './meters.js';
+import { gestureMeters, stepSensitivity, clickIntent, GESTURE_HELP, DWELL_HELP } from './meters.js';
+import { applySettingsPatch, canTurnOffDwell } from '../core/settings.js';
 import { createSessionRecorder, addSession, describeSessions, diagnose, predictRisk, prescribe, sessionsCsv, clicksCsv } from '../core/usageStats.js';
 import { loadStats, saveStats, clearStats } from '../data/statsStore.js';
 import { createRestCoach } from '../core/restCoach.js';
@@ -27,20 +28,20 @@ import { stepLabel, nextStep, shouldAutoStart, launchSettings, clickChoiceMade, 
 const $ = (s) => document.querySelector(s);
 const desktop = window.desktop ?? null; // null when opened in a normal browser (tests)
 
-// The desktop app has no buttons of its own to aim at, so dwell (which needs a
-// clickable target) stays off; clicks come from face gestures only.
-const DESKTOP_DEFAULTS = { dwellEnabled: false };
+// Since v0.6.4 the default click on the desktop is look-and-hold too: the
+// real pointer resting still for the hold time clicks where it rests. The
+// whole screen counts as a target (hitTest below), a ring at the pointer shows
+// the progress, and after a click the pointer must move away before the next.
 
 const profile = loadProfile();
 let onboarded = profile.onboarded;
-let settings = launchSettings({ ...profile.settings, ...DESKTOP_DEFAULTS }, onboarded);
+let settings = launchSettings({ ...profile.settings }, onboarded);
 let range = profile.range;
 let guideSeen = onboarded;
 const PRACTICE_KEY = 'nohands.practiceDone.v1';
 let practiceDone = (() => { try { return localStorage.getItem(PRACTICE_KEY) === '1'; } catch { return false; } })();
 let board = null; // practice missions (created in bindUi)
 let practicing = false; // the head moves a dot in the mission box; the real mouse stays normal
-let clickPicked = false; // a new user must pick a click move themselves
 
 let screenInfo = { x: 0, y: 0, width: 1920, height: 1080 };
 let tracker = null;
@@ -80,7 +81,7 @@ let stats = loadStats();
 let recorder = null;
 
 function startRecording() {
-  if (stats.optIn && !recorder) recorder = createSessionRecorder({ gesture: settings.faceClickGesture, settings });
+  if (stats.optIn && !recorder) recorder = createSessionRecorder({ gesture: settings.faceClickEnabled ? settings.faceClickGesture : 'dwell', settings });
 }
 
 function stopRecording() {
@@ -124,7 +125,10 @@ async function boot() {
     settings,
     range,
     screen: { width: screenInfo.width, height: screenInfo.height },
-    hitTest: () => ({ clickable: false, key: null, risk: 'normal', role: null }),
+    // Look-and-hold needs a target: on the desktop any spot is one, but only
+    // while Nohands drives the real mouse (or the practice dot). sticky: false,
+    // so the bigger "sticky button" dead zone is not used everywhere.
+    hitTest: () => ({ clickable: controlling || (practicing && page === 'practice'), sticky: false, key: null, risk: 'normal', role: null }),
   });
   bindUi();
   renderSettings();
@@ -177,12 +181,25 @@ function loop() {
     const g = gate.update(r.cursor, intent, paused);
     recorder?.frame({ face: !!face, cursor: r.cursor });
     if (g.move && desktop) desktop.moveMouse(g.move.x + screenInfo.x, g.move.y + screenInfo.y);
+    showDwellRing(paused ? 0 : r.progress.dwell, g.clickAt);
     apply(r.actions, g.clickAt);
   } else if (practicing && page === 'practice') {
+    showDwellRing(0);
     stepPractice(r);
   } else {
+    showDwellRing(0);
     apply(r.actions.filter((a) => a.type !== 'click'));
   }
+}
+
+// Ring around the real pointer while a look-and-hold click fills up
+// (electron/ring.html, click-through). Sent only when it changes visibly.
+let ringSent = 0;
+function showDwellRing(progress, at = null) {
+  const p = progress > 0.05 && at ? Math.round(progress * 20) / 20 : 0;
+  if (p === ringSent) return;
+  ringSent = p;
+  desktop?.dwellRing?.(p ? { x: at.x + screenInfo.x, y: at.y + screenInfo.y, progress: p } : null);
 }
 
 function apply(actions, clickAt = null) {
@@ -474,14 +491,16 @@ function stepCalibration(face, t) {
 
 // ---------- gesture choice and meters ----------
 const GESTURE_EMOJI = Object.freeze({
-  jawOpen: '😮', browInnerUp: '🤨', mouthSmile: '😁', mouthLeft: '😏', mouthRight: '😏', mouthPucker: '😗', browDown: '😠', wink: '😉', eyesShut: '😌',
+  '': '⏳', jawOpen: '😮', browInnerUp: '🤨', mouthSmile: '😁', mouthLeft: '😏', mouthRight: '😏', mouthPucker: '😗', browDown: '😠', wink: '😉', eyesShut: '😌',
 });
 
 function renderGestureCards() {
   const host = $('#gesture-choice');
   if (host.childElementCount) return;
-  const cards = [...PICKABLE_GESTURES.map((g) => ({ id: g.id, label: g.label, hint: g.hint })),
-    { id: 'eyesShut', label: 'Close eyes, then open', hint: 'Close both eyes to freeze the pointer, open them to click.' }];
+  const cards = [
+    { id: '', label: 'Look and hold (recommended)', hint: 'Keep the pointer still on a spot for about 1 second. No face move needed.' },
+    ...PICKABLE_GESTURES.map((g) => ({ id: g.id, label: `${g.label} (optional)`, hint: g.hint })),
+    { id: 'eyesShut', label: 'Close eyes, then open (optional)', hint: 'Close both eyes to freeze the pointer, open them to click.' }];
   host.innerHTML = cards
     .map((g) => `<button class="gesture" data-g="${g.id}"><span class="g-emoji" aria-hidden="true"${g.id === 'mouthRight' ? ' style="transform:scaleX(-1)"' : ''}>${GESTURE_EMOJI[g.id]}</span><b>${g.label}</b><small>${g.hint}</small></button>`)
     .join('');
@@ -512,15 +531,15 @@ function renderExtraMeters(bs) {
 function renderGestureChoice() {
   renderGestureCards();
   renderExtraMap();
-  const chosen = clickChoiceMade(onboarded, clickPicked);
+  const faceClick = !!(settings.faceClickEnabled && settings.faceClickGesture);
   document.querySelectorAll('#gesture-choice [data-g]').forEach((b) => {
-    const sel = chosen && b.dataset.g === settings.faceClickGesture;
+    const sel = faceClick ? b.dataset.g === settings.faceClickGesture : b.dataset.g === '';
     b.classList.toggle('sel', sel);
     b.setAttribute('aria-pressed', String(sel));
   });
-  $('#gesture-help').textContent = chosen ? GESTURE_HELP[settings.faceClickGesture] : 'Pick a move above to try it.';
-  $('#meters').classList.toggle('hidden', !chosen);
-  $('#next-click').disabled = !chosen;
+  $('#gesture-help').textContent = faceClick ? GESTURE_HELP[settings.faceClickGesture] ?? '' : DWELL_HELP;
+  $('#meters').classList.toggle('hidden', !faceClick);
+  $('#next-click').disabled = !clickChoiceMade(settings);
 }
 
 function renderMeters(blendshapes) {
@@ -557,6 +576,7 @@ function renderMeters(blendshapes) {
 const SETTINGS_ROWS = [
   { key: 'cursorSpeed', label: 'Cursor speed', help: 'How far the cursor moves when I turn my head.', step: 0.1, min: 0.4, max: 1.6, fmt: (v) => `${v.toFixed(1)}×` },
   { key: 'smoothing', label: 'Smoothing', help: 'Higher is steadier but a little slower.', step: 0.1, min: 0, max: 1, fmt: (v) => v.toFixed(1) },
+  { key: 'dwellMs', label: 'Look-and-hold time', help: 'How long I keep the pointer still for a click.', step: 200, min: 600, max: 3000, fmt: (v) => `${(v / 1000).toFixed(1)} s` },
   { key: 'winkHoldMs', label: 'Wink hold time', help: 'How long I keep one eye closed to click.', step: 250, min: 500, max: 3000, fmt: (v) => `${(v / 1000).toFixed(2)} s` },
   { key: 'eyesPauseHoldMs', label: 'Pause hold time', help: 'How long I close both eyes to pause.', step: 500, min: 1000, max: 4000, fmt: (v) => `${(v / 1000).toFixed(1)} s` },
 ];
@@ -564,6 +584,7 @@ const REST_ROWS = [
   { key: 'breakEveryMs', label: 'Suggest a rest after', help: 'Minutes of real head movement. Reading with a still head does not count.', step: 60000, min: 120000, max: 600000, fmt: (v) => `${Math.round(v / 60000)} min` },
 ];
 const TOGGLES = [
+  { id: 'dwell', key: 'dwellEnabled', label: 'Look-and-hold click', help: 'Keep the pointer still to click. Stays on while it is your only click.' },
   { id: 'swap', key: 'winkSwapEyes', label: 'Swap left and right eye', help: 'Use this if the camera image is not mirrored.' },
   { id: 'sound', key: 'sound', label: 'Click sounds', help: 'A short sound for each click and pause.' },
 ];
@@ -764,11 +785,12 @@ function bindUi() {
     }
     const g = e.target.closest('[data-g]');
     if (g) {
-      clickPicked = true;
-      // the main click move cannot also be an extra action
-      const freed = Object.fromEntries(EXTRA_ACTIONS.filter((a) => settings[a.key] === g.dataset.g).map((a) => [a.key, '']));
-      setSettings({ ...freed, faceClickGesture: g.dataset.g });
+      // the main click move cannot also be an extra action ('' = look and hold)
+      const id = g.dataset.g;
+      const freed = id ? Object.fromEntries(EXTRA_ACTIONS.filter((a) => settings[a.key] === id).map((a) => [a.key, ''])) : {};
+      setSettings(applySettingsPatch(settings, { ...freed, faceClickGesture: id }));
       renderGestureChoice();
+      renderToggle('dwellEnabled');
       return;
     }
     const pm = e.target.closest('.pm[data-id]');
@@ -787,6 +809,10 @@ function bindUi() {
     const key = e.target.closest('.switch[data-toggle]')?.dataset.toggle;
     const t = key && ALL_TOGGLES.find((x) => x.key === key);
     if (t) {
+      if (t.key === 'dwellEnabled' && settings.dwellEnabled && !canTurnOffDwell(settings)) {
+        flash('Look-and-hold stays on: it is your only way to click. Pick a face click first (Click gestures).');
+        return;
+      }
       setSettings({ [t.key]: !settings[t.key] });
       renderToggle(t.key);
       if (t.key === 'lowMovement') flash(settings.lowMovement ? 'Low-movement mode on: small head turns move the cursor further.' : 'Low-movement mode off.');

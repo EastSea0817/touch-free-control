@@ -13,7 +13,7 @@ import { createDwell } from '../input/dwell.js';
 import { createTrigger, createHoldDetector, blendshapeValue, eyesClosedValue, winkValues, createEyeBaseline, eyesClosedNow } from '../input/faceClick.js';
 import { createInputController, STATE } from './inputController.js';
 import { motionSettings } from './settings.js';
-import { createGestureMap } from './gestureMap.js';
+import { createGestureMap, extraMoveShare, LOCK_SHARE } from './gestureMap.js';
 import { createEyeClick } from '../input/eyeClick.js';
 import { EYES_SHUT, fireLevel } from '../input/gestures.js';
 
@@ -133,7 +133,11 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
       } else {
         eyeClick.reset();
       }
-      const clickLock = eye.locked || (cfg.clickLock !== false && lockLevel !== null && lockLevel >= cfg.faceClickOff);
+      // The same hold while a right-click or scroll move is being made
+      // (default map: open mouth = scroll down; the jaw drop nods the head).
+      const extraShare = face ? extraMoveShare(face.blendshapes, cfg) : null;
+      const extraLock = cfg.clickLock !== false && extraShare !== null && extraShare >= LOCK_SHARE;
+      const clickLock = eye.locked || extraLock || (cfg.clickLock !== false && lockLevel !== null && lockLevel >= cfg.faceClickOff);
 
       // 1. Cursor
       if (face?.pose) {
@@ -149,7 +153,7 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
         }
       }
       const hit = hitTest(cursor);
-      onButton = !!hit?.clickable;
+      onButton = !!hit?.clickable && hit.sticky !== false;
       const paused = controller.state === STATE.PAUSED;
 
       // 2. Dwell (fallback click). Never runs while paused.
@@ -158,10 +162,14 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
       // the real mouse in dev mode): a frozen cursor must never dwell-click.
       const cursorLive = !!face?.pose || !moveCursor;
       // (no dwell while the eyes are shut for an eye click: one click, not two)
-      if (cfg.dwellEnabled && !paused && cursorLive && !eye.locked) {
+      // (and no dwell while a scroll / right-click move is being made: the
+      // dwell timer starts again once the face relaxes)
+      if (cfg.dwellEnabled && !paused && cursorLive && !eye.locked && !extraLock) {
         const d = dwell.update(cursor, t, !!hit?.clickable, hit?.key ?? null);
         dwellProgress = d.progress;
         if (d.fired) actions.push(...controller.handle(signalToEvent('dwell', hit, t)));
+      } else if (extraLock && !paused) {
+        dwell.restart();
       } else {
         dwell.reset();
       }
@@ -190,14 +198,13 @@ export function createInputEngine({ settings, range = null, screen, hitTest }) {
       }
 
       // 3b. Extra moves (Gameface-style map): right click, scroll down / up
-      let extraLevels = {};
-      if (cfg.faceClickEnabled) {
-        const g = gestureMap.update(face ? face.blendshapes : null, t, { paused });
-        extraLevels = g.levels;
-        for (const x of g.actions) {
-          if (x.type === 'rightClick') actions.push(...controller.handle(signalToEvent('face', hit, t, 'right')));
-          else actions.push({ type: 'scroll', dir: x.dir, t });
-        }
+      // Since v0.6.4 these work without a face click too (the default click
+      // is look-and-hold; the default map gives pucker/mouth/eyebrows jobs).
+      const g = gestureMap.update(face ? face.blendshapes : null, t, { paused });
+      const extraLevels = g.levels;
+      for (const x of g.actions) {
+        if (x.type === 'rightClick') actions.push(...controller.handle(signalToEvent('face', hit, t, 'right')));
+        else actions.push({ type: 'scroll', dir: x.dir, t });
       }
 
       // 4. Pause by closing both eyes (works in every state)

@@ -30,11 +30,11 @@ describe('settings steps (used by the − / + buttons)', () => {
     expect(stepSetting(DEFAULT_SETTINGS, 'sound').sound).toBe(!DEFAULT_SETTINGS.sound);
     // the list has only the reliable moves (pucker last); it wraps around at the ends
     const a = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'mouthPucker' }, 'faceClickGesture', 1);
-    expect(a.faceClickGesture).toBe('eyesShut'); // wink left the list after test 3
-    const b = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'wink' }, 'faceClickGesture', -1);
+    expect(a.faceClickGesture).toBe(''); // "Look and hold" first (v0.6.4); wink left the list after test 3
+    const b = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: '' }, 'faceClickGesture', -1);
     expect(b.faceClickGesture).toBe('mouthPucker');
     // extra actions skip moves that are already taken (never two actions on one move)
-    const c = stepSetting({ ...DEFAULT_SETTINGS, faceClickGesture: 'jawOpen', rightClickGesture: '' }, 'rightClickGesture', 1);
+    const c = stepSetting({ ...DEFAULT_SETTINGS, faceClickEnabled: true, faceClickGesture: 'jawOpen', rightClickGesture: '', scrollDownGesture: '', scrollUpGesture: '' }, 'rightClickGesture', 1);
     expect(c.rightClickGesture).toBe('browInnerUp');
   });
 

@@ -7,6 +7,7 @@ const mouse = require('./mouse.cjs');
 
 let win = null;
 let overlay = null; // small always-on-top "neck rest" card (overlay.html)
+let ring = null; // look-and-hold progress ring around the pointer (ring.html)
 const DIST = path.join(__dirname, '..', 'dist');
 
 // The built pages are served as app://local/... (a secure origin), so the
@@ -44,6 +45,7 @@ function createWindow() {
   win.on('closed', () => {
     win = null;
     overlay?.destroy();
+    ring?.destroy();
   });
 }
 
@@ -76,6 +78,39 @@ function createOverlay() {
   overlay.setAlwaysOnTop(true, 'screen-saver');
   overlay.loadFile(path.join(__dirname, 'overlay.html'));
   overlay.on('closed', () => (overlay = null));
+}
+
+// Look-and-hold ring: a small transparent window centred on the pointer.
+// It ignores the mouse completely, so the click lands in the app below it.
+const RING_SIZE = 96;
+function createRing() {
+  ring = new BrowserWindow({
+    width: RING_SIZE,
+    height: RING_SIZE,
+    show: false,
+    frame: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    focusable: false,
+    alwaysOnTop: true,
+    transparent: true,
+    hasShadow: false,
+    title: 'Nohands look-and-hold ring',
+    webPreferences: {
+      preload: path.join(__dirname, 'ring-preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  ring.setIgnoreMouseEvents(true);
+  ring.setAlwaysOnTop(true, 'screen-saver');
+  ring.loadFile(path.join(__dirname, 'ring.html'));
+  ring.on('closed', () => (ring = null));
 }
 
 function placeOverlay() {
@@ -139,6 +174,18 @@ app.whenReady().then(() => {
       overlay.showInactive();
     }
   });
+  // Look-and-hold ring: { x, y, progress } in DIP, or null to hide.
+  ipcMain.on('ring:show', (_e, v) => {
+    if (!ring) return;
+    if (!v || !(v.progress > 0)) {
+      if (ring.isVisible()) ring.hide();
+      return;
+    }
+    const half = RING_SIZE / 2;
+    ring.setBounds({ x: Math.round(v.x - half), y: Math.round(v.y - half), width: RING_SIZE, height: RING_SIZE });
+    ring.webContents.send('ring:update', v.progress);
+    if (!ring.isVisible()) ring.showInactive();
+  });
   ipcMain.on('overlay:action', (_e, action) => win?.webContents.send('shortcut', action === 'rest' ? 'restNow' : 'restLater'));
 
   // Keyboard shortcuts for a caregiver: pause/resume and re-center.
@@ -148,6 +195,7 @@ app.whenReady().then(() => {
 
   createWindow();
   createOverlay();
+  createRing();
 });
 
 app.on('will-quit', () => globalShortcut.unregisterAll());

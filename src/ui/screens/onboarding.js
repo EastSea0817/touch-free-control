@@ -1,7 +1,7 @@
 // Start-up guide: privacy -> camera check -> choose how to click.
 // Every step works with the virtual cursor (dwell is on by default).
 import { createMoveMapper } from '../moveMapper.js';
-import { assignGesture } from '../../input/gestures.js';
+import { assignGesture, EXTRA_ACTIONS, gestureLabel } from '../../input/gestures.js';
 
 // Face width in units of the video height: about 0.25-0.6 at a normal laptop distance.
 const FACE_MIN = 0.22;
@@ -14,15 +14,19 @@ const CLICK_HINTS = {
   eyesShut: 'close both eyes for about a second, then open them',
 };
 
-/** "How to press a button" line. No face move is named until the user picks one. */
+/**
+ * "How to press a button" line. The default click (v0.6.4) is look-and-hold:
+ * no face move clicks until the user picks one in Settings.
+ */
 export function howToPressText(s) {
   const ways = [];
+  if (s.dwellEnabled) ways.push('look at it and hold the cursor still for about 1 second');
   if (s.faceClickEnabled) ways.push(CLICK_HINTS[s.faceClickGesture] ?? CLICK_HINTS.wink);
-  if (s.dwellEnabled) ways.push('hold the cursor still on it');
   if (s.handEnabled) ways.push('make a fist');
   let text = 'Move the cursor by turning your head.';
   if (ways.length) text += ` To press a button, ${ways.join(', or ')}.`;
-  if (!s.faceClickEnabled) text += ' You will pick your own face move for clicking (start-up guide step 3, or Settings).';
+  const extras = EXTRA_ACTIONS.filter((a) => s[a.key]).map((a) => `${gestureLabel(s[a.key]).toLowerCase()} = ${a.label.toLowerCase()}`);
+  if (extras.length) text += ` Hold a face move for a moment: ${extras.join(', ')}.`;
   return text;
 }
 

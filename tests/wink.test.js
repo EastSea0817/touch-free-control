@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { winkValues } from '../src/input/faceClick.js';
 import { createInputEngine } from '../src/core/inputEngine.js';
 import { createInputController } from '../src/core/inputController.js';
-import { DEFAULT_SETTINGS } from '../src/core/settings.js';
+import { V063_SETTINGS as DEFAULT_SETTINGS } from './helpers/v063Settings.js'; // written for the v0.6.3 defaults
 
 const screen = { width: 1000, height: 800 };
 const hitTest = () => ({ clickable: true, key: 'btn', risk: 'normal' });

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createInputEngine } from '../src/core/inputEngine.js';
-import { DEFAULT_SETTINGS } from '../src/core/settings.js';
+import { V063_SETTINGS as DEFAULT_SETTINGS } from './helpers/v063Settings.js'; // written for the v0.6.3 defaults
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/synthetic-session.json', import.meta.url)));
 const screen = { width: 1000, height: 800 };

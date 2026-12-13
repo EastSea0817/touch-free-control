@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createCursorGate } from '../src/desktop/cursorGate.js';
 import { checkEnvironment, faceBox, averageBrightness } from '../src/desktop/envCheck.js';
 import { gestureMeters, stepSensitivity, clickIntent } from '../src/desktop/meters.js';
-import { DEFAULT_SETTINGS } from '../src/core/settings.js';
+import { V063_SETTINGS as DEFAULT_SETTINGS } from './helpers/v063Settings.js'; // written for the v0.6.3 defaults
 
 describe('cursor gate (click lock)', () => {
   it('moves the real cursor while no click gesture is held', () => {

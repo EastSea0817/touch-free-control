@@ -37,11 +37,16 @@ describe('extra option labels', () => {
 // Web review 2026-12-11: the welcome text named "open your mouth" before the user picked any move.
 describe('how-to-press hint', () => {
   const base = { faceClickGesture: 'jawOpen', dwellEnabled: true, handEnabled: false };
-  it('names no face move until the user picks one', () => {
+  it('names no face move for clicking until the user picks one: look and hold is the click', () => {
     const t = howToPressText({ ...base, faceClickEnabled: false });
     expect(t).not.toMatch(/mouth|eyebrow|wink/i);
-    expect(t).toMatch(/hold the cursor still/);
-    expect(t).toMatch(/pick your own face move/);
+    expect(t).toMatch(/look at it and hold the cursor still/);
+  });
+  it('v0.6.4 default map: says which face move scrolls and right-clicks', () => {
+    const t = howToPressText({ ...base, faceClickEnabled: false, rightClickGesture: 'mouthPucker', scrollDownGesture: 'jawOpen', scrollUpGesture: 'browInnerUp' });
+    expect(t).toMatch(/pucker lips = right click/);
+    expect(t).toMatch(/open mouth = scroll down/);
+    expect(t).toMatch(/raise eyebrows = scroll up/);
   });
   it('names the picked move once one is chosen', () => {
     const t = howToPressText({ ...base, faceClickGesture: 'browInnerUp', faceClickEnabled: true });

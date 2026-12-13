@@ -41,6 +41,25 @@ export function createGestureMap(cfg) {
   };
 }
 
+/**
+ * How strongly an extra move (right click / scroll) is being made right now,
+ * as a share of its fire level (0..1+), or null with no face. The engine
+ * holds the cursor still from LOCK_SHARE on, so opening the mouth to scroll
+ * does not also drag the cursor down (the head nods a little).
+ */
+export const LOCK_SHARE = 0.7;
+export function extraMoveShare(blendshapes, c) {
+  if (!blendshapes) return null;
+  let best = 0;
+  for (const a of EXTRA_ACTIONS) {
+    const id = c[a.key];
+    if (!id) continue;
+    const v = blendshapeValue(blendshapes, id);
+    if (typeof v === 'number') best = Math.max(best, v / fireLevel(id, c.faceClickOn));
+  }
+  return best;
+}
+
 function rightOpts(c) {
   return {
     on: fireLevel(c.rightClickGesture, c.faceClickOn), // stricter for touchy moves (smile)
@@ -53,21 +72,33 @@ function rightOpts(c) {
   };
 }
 
-/** High for confirmFrames -> fire; still >= off -> fire again every scrollRepeatMs. */
+/**
+ * High for confirmFrames AND for scrollHoldMs -> fire; still >= off -> fire
+ * again every scrollRepeatMs. The hold time keeps a quick mouth opening while
+ * talking from scrolling (open mouth is the default scroll-down move).
+ */
 export function makeRepeater() {
   let high = 0;
+  let highSince = null;
   let active = false;
   let lastFire = -Infinity;
   return {
     update(v, t, c) {
       if (v === null || v === undefined) {
         high = 0;
+        highSince = null;
         active = false;
         return false;
       }
       if (!active) {
-        high = v >= c.faceClickOn ? high + 1 : 0;
-        if (high >= c.confirmFrames) {
+        if (v >= c.faceClickOn) {
+          high += 1;
+          if (highSince === null) highSince = t;
+        } else {
+          high = 0;
+          highSince = null;
+        }
+        if (high >= c.confirmFrames && t - highSince >= (c.scrollHoldMs ?? 0)) {
           active = true;
           lastFire = t;
           return true;
@@ -77,6 +108,7 @@ export function makeRepeater() {
       if (v < c.faceClickOff) {
         active = false;
         high = 0;
+        highSince = null;
         return false;
       }
       if (t - lastFire >= c.scrollRepeatMs) {

@@ -30,17 +30,21 @@ describe('first run: setup path', () => {
     expect(stepLabel('insights')).toBe('');
     expect(nextStep('insights')).toBeNull();
   });
-  it('a new user starts with mouth-open click; a returning user keeps their choice', () => {
-    expect(launchSettings({ ...DEFAULT_SETTINGS, faceClickGesture: 'wink' }, false).faceClickGesture).toBe('jawOpen');
-    expect(launchSettings({ ...DEFAULT_SETTINGS, faceClickGesture: 'wink' }, true).faceClickGesture).toBe('wink');
+  it('a new user starts with look-and-hold click (v0.6.4); a returning user keeps their choice', () => {
+    const fresh = launchSettings({ ...DEFAULT_SETTINGS, faceClickEnabled: true, faceClickGesture: 'wink', dwellEnabled: false }, false);
+    expect(fresh.faceClickEnabled).toBe(false);
+    expect(fresh.dwellEnabled).toBe(true);
+    const back = launchSettings({ ...DEFAULT_SETTINGS, faceClickEnabled: true, faceClickGesture: 'wink' }, true);
+    expect(back.faceClickGesture).toBe('wink');
+    expect(back.faceClickEnabled).toBe(true);
   });
 });
 
-describe('click choice (Ben, 2026-12-10)', () => {
-  it('a new user must pick a click move; a returning user keeps theirs', async () => {
+describe('click choice', () => {
+  it('look-and-hold is pre-selected, so the click step is never blocked (v0.6.4)', async () => {
     const { clickChoiceMade } = await import('../src/desktop/firstRun.js');
-    expect(clickChoiceMade(false, false)).toBe(false);
-    expect(clickChoiceMade(false, true)).toBe(true);
-    expect(clickChoiceMade(true, false)).toBe(true);
+    expect(clickChoiceMade(launchSettings(DEFAULT_SETTINGS, false))).toBe(true);
+    expect(clickChoiceMade({ ...DEFAULT_SETTINGS, faceClickEnabled: true, faceClickGesture: 'jawOpen', dwellEnabled: false })).toBe(true);
+    expect(clickChoiceMade({ ...DEFAULT_SETTINGS, faceClickEnabled: false, dwellEnabled: false })).toBe(false);
   });
 });

@@ -84,7 +84,7 @@
           <div class="hero">
             <div class="hero-text">
               <h1>Control your computer with your face</h1>
-              <p class="lead">Small head turns move the pointer. You choose how to click: open your mouth, raise your eyebrows or wink. Everything runs on this computer; the camera image is never saved or sent.</p>
+              <p class="lead">Small head turns move the pointer. To click, look at a spot and hold the pointer still for about 1 second. Pucker your lips to right-click; open your mouth or raise your eyebrows to scroll. Everything runs on this computer; the camera image is never saved or sent.</p>
               <p class="disclaimer">A student research prototype. Not a medical device.</p>
               <div class="hero-actions">
                 <button class="btn primary" id="btn-begin">Begin setup</button>
@@ -110,7 +110,7 @@
                   <ellipse cx="32" cy="40" rx="3.5" ry="4.5" class="lf-line" />
                   <path d="M50 14l5-5M53 22h7M44 10V3" class="lf-cue-line" />
                 </svg>
-                <span><b>Pick your click</b><small>open mouth, raise eyebrows or wink</small></span>
+                <span><b>Look and hold</b><small>keep the pointer still = click</small></span>
               </li>
               <li>
                 <svg class="legend-face" viewBox="0 0 64 64" aria-hidden="true">
@@ -202,7 +202,7 @@
           <header class="page-head">
             <span class="step-no"></span>
             <h2>Click gestures</h2>
-            <p>How do you want to click? Pick the move that is easiest for you; you can change it any time. Then try it: the bar turns green when your move passes the line. Use − and + so a real click passes and talking or blinking does not.</p>
+            <p><b>Look and hold</b> is the click, already chosen for you: keep the pointer still on a spot for about 1 second. A face move for clicking is optional; if you pick one, try it: the bar turns green when your move passes the line. Use − and + so a real click passes and talking or blinking does not.</p>
           </header>
           <div class="gestures" id="gesture-choice"></div>
           <div class="panel">
@@ -210,7 +210,7 @@
             <div id="meters"></div>
           </div>
           <div class="panel extra-panel">
-            <div class="panel-head"><b>More actions</b><span class="muted">Optional. Like Google Project Gameface: give another face move a job. One move does one thing.</span></div>
+            <div class="panel-head"><b>More actions</b><span class="muted">Already set: 😗 pucker lips = right click, 😮 open mouth = scroll down, 🤨 raise eyebrows = scroll up. Hold the move a moment; quick talking does not scroll. Change any of them here. One move does one thing.</span></div>
             <div id="extra-map"></div>
           </div>
           <div class="page-actions"><button class="btn primary" id="next-click">Next</button></div>
@@ -225,7 +225,7 @@
           </header>
           <div class="guide-grid">
             <div class="guide-card"><span class="g-icon"><svg><use href="#i-cursor" /></svg></span><b>Move</b><small>Turn your head. The mouse pointer follows.</small></div>
-            <div class="guide-card"><span class="g-icon"><svg><use href="#i-mouth" /></svg></span><b>Click</b><small>You pick the move: open mouth, raise eyebrows or wink. Talking does not click.</small></div>
+            <div class="guide-card"><span class="g-icon"><svg><use href="#i-mouth" /></svg></span><b>Click</b><small>Look at a spot and hold the pointer still for about 1 s: a ring fills, then it clicks. Pucker lips = right click. Open mouth = scroll down, raise eyebrows = scroll up.</small></div>
             <div class="guide-card"><span class="g-icon"><svg><use href="#i-eye" /></svg></span><b>Pause</b><small>Close both eyes for 2 s. Again to continue.</small></div>
             <div class="guide-card"><span class="g-icon"><svg><use href="#i-home" /></svg></span><b>Stop</b><small>Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>P</kbd>, or turn off the Mouse control switch.</small></div>
           </div>

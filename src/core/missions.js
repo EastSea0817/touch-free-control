@@ -3,8 +3,9 @@
 // to every move step by step:
 //   ⭐ look around · 🎯 first clicks · 🫧 bubble game · 🎁 right click ·
 //   🐱 scroll hunt · 😌 rest.
-// Right click and scroll need a move picked for them (Click gestures); until
-// then those missions say so and can be skipped.
+// Default moves (v0.6.4): look and hold = click, pucker = right click, open
+// mouth = scroll down, raise eyebrows = scroll up. If the user switched right
+// click or scroll Off, those missions say so and can be skipped.
 //
 // Pure logic: no DOM. The board (src/ui/missionBoard.js) draws it.
 
@@ -12,10 +13,10 @@ export const BUBBLES = 6;
 
 export const MISSIONS = Object.freeze([
   { id: 'look', emoji: '⭐', title: 'Look around', task: 'Touch the 4 stars with the pointer. No clicking yet.', kind: 'hover', goal: 4 },
-  { id: 'click', emoji: '🎯', title: 'First clicks', task: 'Point at a big circle and use your click move. 3 circles.', kind: 'click', goal: 3 },
+  { id: 'click', emoji: '🎯', title: 'First clicks', task: 'Look at a big circle and hold the pointer still until the ring is full: that clicks. 3 circles.', kind: 'click', goal: 3 },
   { id: 'bubbles', emoji: '🫧', title: 'Bubble pop', task: `Mini game: pop ${BUBBLES} bubbles as fast as you can. They get smaller!`, kind: 'click', goal: BUBBLES, game: true },
-  { id: 'right', emoji: '🎁', title: 'Right click', task: 'Right-click the gift to open it.', kind: 'rightClick', goal: 1, needs: 'right' },
-  { id: 'scroll', emoji: '🐱', title: 'Scroll hunt', task: 'A cat is hiding at the bottom of the list. Scroll down with your scroll move, then CLICK the cat ("Found me!").', kind: 'click', goal: 1, needs: 'scroll' },
+  { id: 'right', emoji: '🎁', title: 'Right click', task: 'Right-click the gift to open it: pucker your lips (like a kiss) and hold a moment.', kind: 'rightClick', goal: 1, needs: 'right' },
+  { id: 'scroll', emoji: '🐱', title: 'Scroll hunt', task: 'A cat is hiding at the bottom of the list. Open your mouth and hold it to scroll down (raise your eyebrows to scroll up), then CLICK the cat ("Found me!"): look at it and hold still.', kind: 'click', goal: 1, needs: 'scroll' },
   { id: 'rest', emoji: '😌', title: 'Rest your neck', task: 'Close both eyes for 2 s: Nohands pauses. Then close them again to go on.', kind: 'pause', goal: 1 },
 ]);
 

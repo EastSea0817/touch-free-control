@@ -78,7 +78,7 @@ describe('close-eyes click: a sound tells me when to open', () => {
   });
 
   it('the engine sends one eyeArmed action, then the click on opening', () => {
-    const s = { ...DEFAULT_SETTINGS, faceClickGesture: 'eyesShut', dwellEnabled: false };
+    const s = { ...DEFAULT_SETTINGS, faceClickEnabled: true, faceClickGesture: 'eyesShut', dwellEnabled: false };
     const engine = createInputEngine({ settings: s, screen, hitTest: button });
     const shut = { eyeBlinkLeft: 0.9, eyeBlinkRight: 0.9 };
     const open = { eyeBlinkLeft: 0.05, eyeBlinkRight: 0.05 };
@@ -141,7 +141,7 @@ describe('face moves: touchy ones are stricter, unreliable ones hidden', () => {
 
 describe('one-screen move picker (tester: "set every move in one place")', () => {
   it('lists Off + reliable moves for an extra action and marks moves used elsewhere', () => {
-    const s = { ...DEFAULT_SETTINGS, faceClickEnabled: true, faceClickGesture: 'jawOpen', rightClickGesture: 'browInnerUp' };
+    const s = { ...DEFAULT_SETTINGS, faceClickEnabled: true, faceClickGesture: 'jawOpen', rightClickGesture: 'browInnerUp', scrollDownGesture: '', scrollUpGesture: '' };
     const c = moveChoices(s, 'scrollDownGesture');
     expect(c[0]).toMatchObject({ id: '', label: 'Off', selected: true });
     expect(c.find((x) => x.id === 'jawOpen').taken).toBe(true);
@@ -152,10 +152,11 @@ describe('one-screen move picker (tester: "set every move in one place")', () =>
     const c = moveChoices({ ...DEFAULT_SETTINGS, scrollDownGesture: 'browDown' }, 'scrollDownGesture');
     expect(c.find((x) => x.id === 'browDown')).toMatchObject({ selected: true });
   });
-  it('click row: nothing is selected until the user picks a click move', () => {
+  it('click row: "Look and hold" is selected until the user picks a face click (v0.6.4)', () => {
     const c = moveChoices({ ...DEFAULT_SETTINGS, faceClickEnabled: false }, 'faceClickGesture');
-    expect(c.some((x) => x.selected)).toBe(false);
-    expect(c.map((x) => x.id)).toEqual(expect.arrayContaining(['wink', 'eyesShut', 'jawOpen']));
+    expect(c.filter((x) => x.selected).map((x) => x.id)).toEqual(['']);
+    expect(c[0].label).toMatch(/Look and hold/);
+    expect(c.map((x) => x.id)).toEqual(expect.arrayContaining(['', 'eyesShut', 'jawOpen']));
   });
   it('status bar line says which move does what', () => {
     const line = movesSummary({ ...DEFAULT_SETTINGS, faceClickEnabled: true, faceClickGesture: 'jawOpen', rightClickGesture: 'browInnerUp', scrollDownGesture: 'mouthPucker' });
@@ -163,7 +164,7 @@ describe('one-screen move picker (tester: "set every move in one place")', () =>
     expect(line).toContain('Open mouth');
     expect(line).toContain('Right click');
     expect(line).toContain('Scroll down');
-    expect(movesSummary({ ...DEFAULT_SETTINGS, faceClickEnabled: false })).toContain('no face move yet');
+    expect(movesSummary({ ...DEFAULT_SETTINGS, faceClickEnabled: false })).toContain('look and hold');
   });
 });
 
