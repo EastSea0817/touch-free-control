@@ -2,7 +2,7 @@
 // in about 3 minutes, with a neck rest built into the middle.
 //
 //   1. email   - pick a quick reply to a short email and press Send
-//                (Send is high-risk, so it asks for a second signal)
+//                (no second-signal confirm on Send: testers got stuck on it, PR #17)
 //   2. rest    - a 20-second neck rest: close both eyes for 2 s to pause.
 //                The user may skip it: the user keeps the deciding.
 //   3. targets - hit 3 targets (low-movement mode can be switched on here)

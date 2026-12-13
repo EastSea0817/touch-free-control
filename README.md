@@ -1,6 +1,6 @@
 # Touch-free Control
 
-**Move your computer's real mouse with your head and click by looking and holding still, in every program. No hands, just a webcam.**
+**Use a computer with your head and face: turn your head to move the cursor, look and hold to click, pucker to right-click, open your mouth or raise your eyebrows to scroll. No hands, just a webcam.**
 
 A free, open-source (Apache-2.0) tool for people who can't easily use their hands, for example after a spinal cord
 injury, with ALS or with a strong tremor. I am building it as my individual project for DA200 (Fall 2026).
@@ -10,7 +10,7 @@ injury, with ALS or with a strong tremor. I am building it as my individual proj
 
 | | How |
 | --- | --- |
-| 🖱️ **Move** | Turn your head. The real mouse pointer follows, in any app or website. |
+| 🖱️ **Move** | Turn your head. The cursor follows (in the browser version, inside its own pages). |
 | 👉 **Click** | Look and hold: keep the pointer still on a spot for about 1 s (a ring fills), and it clicks there. This is the default click; a face click (for example close eyes, then open) is optional in Settings. |
 | 😗 **Right click** | Pucker your lips (like a kiss) and hold a moment. |
 | 😮 🤨 **Scroll** | Open your mouth (the jaw goes down) = scroll down. Raise your eyebrows = scroll up. Held, it keeps scrolling; quick talking does not scroll. |
@@ -20,12 +20,12 @@ injury, with ALS or with a strong tremor. I am building it as my individual proj
 
 ## Try it
 
-- **Windows app (the real tool):** download `Nohands-0.5.1-windows.zip` from
-  [Releases](https://github.com/EastSea0817/touch-free-control/releases), unzip it and run the `.exe`
-  (Windows may warn about an unknown app: More info → Run anyway). Or build it yourself (see below).
-- **Browser demo (no install):** [eastsea0817.github.io/touch-free-control](https://eastsea0817.github.io/touch-free-control/)
-  in Chrome with a webcam. A browser is not allowed to move the real mouse, so this demo moves a cursor
-  **inside its own practice pages only**. It is a quick way to feel the head pointer and the look-and-hold click.
+- **Browser version (the beta, no install):** [eastsea0817.github.io/touch-free-control](https://eastsea0817.github.io/touch-free-control/)
+  in Chrome with a webcam. A browser is not allowed to move the real mouse, so it moves a cursor
+  **inside its own pages**: a start-up guide, a 3-minute task, practice missions, news and form pages.
+  Short tasks for testers: [docs/demo-script.md](docs/demo-script.md).
+- **Windows app (paused):** moves the real mouse in every program. I stopped updating it on 2026-12-13 to focus
+  on the browser beta; older builds are on [Releases](https://github.com/EastSea0817/touch-free-control/releases).
 
 **Status:** student beta. What the beta must do, and what waits for later: [docs/beta-scope.md](docs/beta-scope.md).
 
@@ -39,9 +39,9 @@ webcam → face model (MediaPipe, on device) → head pose → my head range →
 The full picture, with the file for each step and where to look when something breaks:
 [docs/how-it-works.md](docs/how-it-works.md).
 
-## Desktop app (v0.5.1): controls the real Windows mouse
+## Desktop app (paused since 2026-12-13): controls the real Windows mouse
 
-The main app. It runs on Windows (Electron) and moves and clicks the **real** mouse, so it works in every program:
+Not updated for now: the browser version is the beta. It runs on Windows (Electron) and moves and clicks the **real** mouse, so it works in every program:
 the browser, Word, YouTube, games.
 
 - **Layout:** a sidebar (Home, the three setup steps with done marks, Cursor & timing, Shortcuts & help, a small live camera view) and a top bar with the status, Pause and a Mouse control on/off switch. Light and dark mode follow Windows.

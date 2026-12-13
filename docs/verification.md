@@ -27,23 +27,27 @@ what it ships**. These rules come from Parth Panchal's SFSU CS seminar (Oct 27, 
 
 ## Manual check (5 minutes, hands in lap)
 
-**Windows app (the main product)**, built with `npm run desktop` or the portable `.exe`:
+**Browser version (the beta I submit)**, `npm run dev` or the GitHub Pages link, in Chrome with a webcam:
 
-- [ ] Setup: camera and light check turns green; 5-point head range reaches all four corners.
-- [ ] Turning my head right moves the real pointer right; looking up moves it up.
-- [ ] Mouse control on: the real pointer moves over the desktop and in other apps (Chrome, Notepad).
-- [ ] A left wink held until the ring is full clicks; a right wink right-clicks.
-- [ ] While a wink is held, the pointer stays still (click lock), so the click lands on the target.
-- [ ] Normal blinking and talking for 30 seconds cause **no** clicks.
-- [ ] Closing both eyes for 2 s pauses (pointer stops, winks do nothing); Ctrl+Alt+P and Ctrl+Alt+C work.
-- [ ] Real task: open a website in Chrome and click a link or a video without hands.
-
-**Browser demo** (`npm run dev`, or the GitHub Pages link), additionally:
-
-- [ ] The page loads, asks for the camera, and "Camera on" shows.
-- [ ] "Delete my account" asks "Confirm?" and needs a *different* signal; waiting cancels it.
+- [ ] The page loads, asks for the camera, and "Camera on" and ACTIVE show at the top.
+- [ ] Turning my head right moves the cursor right; looking up moves it up; calibration reaches all four corners.
+- [ ] Look and hold: the ring fills on a button and it clicks once; resting on the same spot does not click again.
+- [ ] Pucker lips (held a moment) right-clicks the gift in Practice missions.
+- [ ] Open mouth (held) scrolls down and the cursor does not drift down; raise eyebrows scrolls up.
+- [ ] Talking normally for 30 seconds causes **no** scroll and no click; blinking causes nothing.
+- [ ] Closing both eyes for 2 s pauses (nothing clicks or scrolls); again resumes.
+- [ ] "Delete my account" asks "Confirm?" and needs a *different* signal; waiting cancels it. ("Send reply" in the practice task sends directly, on purpose since PR #17.)
 - [ ] Settings → "Copy debug info" shows a report with no images or face numbers.
-- [ ] Privacy: DevTools → Network shows only the app files and the MediaPipe model/wasm, no uploads.
+
+**Privacy and security audit before sharing the link** (A7 / B5):
+
+- [ ] DevTools → Network: only the app files and the MediaPipe model/wasm load; nothing is uploaded.
+- [ ] DevTools → Application → Local Storage: only settings, calibration and practice results (numbers).
+- [ ] `git grep -i -E "api[_-]?key|secret|password|token"` finds no secrets; the app needs no keys.
+- [ ] No real names or personal data of testers in the repo (test notes use first names with permission only).
+
+**Windows app** (paused since v0.6.4; check only when I build it again): setup, real pointer moves,
+look-and-hold ring at the pointer, pucker right-click, mouth/eyebrow scroll in Chrome, pause, Ctrl+Alt+P.
 
 ## When a tester reports a problem
 
