@@ -1,0 +1,7 @@
+{
+  "testRunner": "vitest",
+  "mutate": ["src/input/**/*.js", "src/core/**/*.js", "src/data/**/*.js", "!src/core/debugLog.js"],
+  "reporters": ["clear-text", "html"],
+  "coverageAnalysis": "perTest",
+  "timeoutMS": 10000
+}

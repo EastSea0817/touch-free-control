@@ -8,3 +8,5 @@ public/mediapipe/
 .env.*
 *.pem
 *.key
+reports/
+.stryker-tmp/
