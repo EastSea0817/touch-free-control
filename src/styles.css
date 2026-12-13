@@ -316,3 +316,16 @@ h2 { font-size: 1.35rem; margin: 0 0 8px; }
 .cal-arrow { font-size: 2.4rem; vertical-align: middle; }
 .posture-tip { font-size: 1.05rem; }
 .article-body { white-space: pre-line; }
+
+/* Ben, Dec 13: the top bar got tall (meters stacked, long move line). Keep it one slim row. */
+.topbar { gap: 10px; padding: 6px 16px; }
+.indicators { flex: 0 1 auto; flex-wrap: nowrap; gap: 6px; }
+.ind { padding: 4px 8px; font-size: 0.85rem; white-space: nowrap; }
+.ind .meter { width: 56px; }
+.moves-summary { flex: 1 1 220px; font-size: 0.8rem; line-height: 1.3; }
+.topbar .actions .btn { min-height: 44px; min-width: 0; padding: 0 14px; font-size: 0.95rem; }
+.moves-summary { min-width: 0; }
+@media (max-width: 1500px) { .moves-summary { display: none; } }
+.topbar .chip, .topbar .badge { padding: 4px 10px; font-size: 0.9rem; }
+.topbar .actions { margin-left: auto; display: flex; gap: 6px; }
+@media (max-width: 1400px) { .ind .meter { width: 36px; } .ind { padding: 3px 6px; font-size: 0.8rem; } .topbar .actions .btn { padding: 0 10px; } }
