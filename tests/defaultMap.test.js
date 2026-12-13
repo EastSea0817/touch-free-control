@@ -153,6 +153,25 @@ describe('engine with the default map', () => {
     expect(after.y).not.toBeCloseTo(still.y, 0);
   });
 
+  it('talking (short jaw bursts) does not freeze the cursor while the head moves (Ben, Dec 13 stutter)', () => {
+    const e = engine({ dwellEnabled: false }, () => null);
+    run(e, 0, 1300, {}, 0);
+    const ys = [];
+    for (let t = 1300, i = 0; t < 2600; t += 33, i++) {
+      const talking = i % 6 < 3 ? { jawOpen: 0.8 } : { jawOpen: 0.05 }; // ~100 ms open, ~100 ms closed
+      const pitch = -0.002 * i; // head slowly nods down the whole time
+      ys.push(e.process(frame(t, talking, pitch)).cursor.y);
+    }
+    // the cursor never stands still for more than one frame in a row
+    let longestStill = 0;
+    let still = 0;
+    for (let i = 1; i < ys.length; i++) {
+      still = Math.abs(ys[i] - ys[i - 1]) < 1e-6 ? still + 1 : 0;
+      longestStill = Math.max(longestStill, still);
+    }
+    expect(longestStill).toBeLessThanOrEqual(1);
+  });
+
   it('no look-and-hold click while a scroll move is held on a button', () => {
     const e = engine();
     const { acts } = run(e, 0, 3000, { jawOpen: 0.8 });

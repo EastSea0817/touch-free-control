@@ -453,3 +453,9 @@ eyebrows = scroll up. No face click by default; face clicks stay optional in Set
 
 - What AI did: Claude set up Stryker (vitest runner) for the logic files and ran it.
 - What I checked: the score table in `docs/mutation-test.md` comes from the real run (3,341 mutants, 67.1%). No app code changed; all 288 tests still pass.
+
+## 2026-12-13 · v0.6.8: smoother cursor (Ben: "it keeps stuttering")
+
+- Cause found: (1) the right-click/scroll "hold the cursor" lock switched on instantly, so every syllable while talking (jaw opens, brows lift) froze the cursor for a moment; (2) the cursor was only redrawn when a camera frame arrived (15–30 per second, uneven), so it moved in steps.
+- Fix (Claude): the lock waits 200 ms, then puts the cursor back where the move began (the nod still does not drag it); the drawn cursor glides toward the newest position every screen refresh (45 ms time constant). Clicks and hover still use the engine position.
+- What I checked: a new test of talking while the head moves fails on the old code and passes now; existing "mouth open does not drag" test still passes; 294 tests; page loads with no console errors. Needs a real camera check.
