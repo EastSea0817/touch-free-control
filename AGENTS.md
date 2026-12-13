@@ -1,4 +1,4 @@
-# AGENTS.md — Touch-free Computer Control (working title)
+# AGENTS.md — Nohands (formerly Touch-free Computer Control)
 
 > Codex reads this file automatically at the start of every task. Keep it in the repository root.
 

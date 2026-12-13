@@ -1,4 +1,4 @@
-# Contributing to Touch-free Control
+# Contributing to Nohands
 
 Thank you for helping! This project lets people who can't easily use their hands control a computer with a webcam.
 Small help is very welcome: a typo fix, a test, a bug report, or trying the app and telling me what was hard.
